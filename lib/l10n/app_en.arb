@@ -1322,5 +1322,111 @@
         "type": "String"
       }
     }
-  }
+  },
+  "participantSavedTo": "Saved to {circle}",
+  "participantRemovedFrom": "Removed from {circle}",
+  "@participantSavedTo": {
+    "placeholders": {
+      "circle": {
+        "type": "String"
+      }
+    }
+  },
+  "@participantRemovedFrom": {
+    "placeholders": {
+      "circle": {
+        "type": "String"
+      }
+    }
+  },
+  "notOnSafeCircleYet": "{name} isn't on SafeCircle yet",
+  "inviteByTextBody": "Would you like to send them an invitation? A text message will open with the invitation ready to send.",
+  "inviteByShareBody": "Would you like to send them an invitation? You'll choose how to send it: Messages, WhatsApp, email…",
+  "sendInvitation": "Send invitation",
+  "notNow": "Not now",
+  "@notOnSafeCircleYet": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "membershipTitle": "Keep your circle close",
+  "membershipSubtitle": "A SafeCircle membership unlocks everything that keeps you and your people connected.",
+  "membershipPerkMap": "Live location with your circles",
+  "membershipPerkJourneys": "Journeys with check-ins and overdue alerts",
+  "membershipPerkCircles": "Circles for family and friends",
+  "membershipPerkAlerts": "Alerts when someone in your circle needs help",
+  "membershipTrialPrice": "{days} days free, then {price}/month",
+  "@membershipTrialPrice": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "membershipPrice": "{price}/month",
+  "@membershipPrice": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "membershipCancelAnytime": "Cancel anytime",
+  "membershipStartTrial": "Start free trial",
+  "membershipSubscribe": "Subscribe",
+  "membershipWorking": "One moment…",
+  "membershipFinePrintTrial": "After the {days}-day free trial, payment is charged to your {store} account. The membership renews every month unless canceled at least 24 hours before the end of the current period. Manage or cancel it in your {store} account settings.",
+  "@membershipFinePrintTrial": {
+    "placeholders": {
+      "store": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "membershipFinePrint": "Payment is charged to your {store} account. The membership renews every month unless canceled at least 24 hours before the end of the current period. Manage or cancel it in your {store} account settings.",
+  "@membershipFinePrint": {
+    "placeholders": {
+      "store": {
+        "type": "String"
+      }
+    }
+  },
+  "membershipStoreApple": "Apple ID",
+  "membershipStoreGoogle": "Google Play",
+  "membershipUnavailable": "The membership can't be loaded right now. Check your connection and try again.",
+  "membershipRestore": "Restore purchases",
+  "membershipSosFree": "SOS always works, even without a membership: your circle and emergency contacts are still alerted.",
+  "membershipOpenSos": "Open SOS",
+  "membershipPauseSharing": "Pause location sharing",
+  "membershipWelcome": "Welcome to SafeCircle!",
+  "membershipNothingToRestore": "No membership found for this account.",
+  "membershipPurchaseFailed": "The purchase didn't go through. Please try again.",
+  "membershipLabel": "Membership",
+  "membershipActiveSub": "Active · manage or cancel",
+  "membershipInactiveSub": "Not active · start your free trial",
+  "termsMembershipTitle": "4. Membership",
+  "termsMembershipBody": "Most of SafeCircle needs a monthly membership; SOS is always free. New members get a free trial. The membership renews automatically through the App Store or Google Play until you cancel it there, at least 24 hours before the end of the current period. Unused trial time ends when you subscribe.",
+  "alertAllClearTitle": "{name} is OK",
+  "@alertAllClearTitle": {
+    "description": "Notification title when a friend's SOS or missed check-in is resolved.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "placeAddress": "Address",
+  "searchAddressHint": "Type an address, then search",
+  "addressNotFound": "Couldn't find that address",
+  "placeAlertsGoTo": "CIRCLE THAT GETS THE ALERTS",
+  "alwaysLocationTitle": "Turn on “Always” location",
+  "alwaysLocationBody": "Place alerts only reach your circle while SafeCircle is closed if location is set to Always. Tap to open Settings, then Location → Always."
 }

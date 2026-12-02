@@ -7,9 +7,10 @@ const logger = require('firebase-functions/logger');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 const { getMessaging } = require('firebase-admin/messaging');
 
-const { alertPush, allClearPush, invitePush, DEAD_TOKEN_ERRORS } = require('./push_messages');
+const { alertPush, allClearPush, invitePush, placePush, DEAD_TOKEN_ERRORS } = require('./push_messages');
 const { lookupHash } = require('./emergency');
 const { toE164 } = require('./invite_texts');
+const { refreshPlaceViewers, sameIds } = require('./places');
 
 const options = { maxInstances: 10 };
 
@@ -22,7 +23,12 @@ async function pushTo(db, uids, { title, body }, data, context) {
   for (const d of docs) {
     for (const token of (d.exists && d.data().tokens) || []) owners.push({ token, ref: d.ref });
   }
-  if (!owners.length) return 0;
+  if (!owners.length) {
+    // Usually: the person never allowed notifications, or hasn't opened a
+    // build with push since installing it.
+    logger.info('No phones to push', { ...context, people: ids.length });
+    return 0;
+  }
 
   let sent = 0;
   for (let i = 0; i < owners.length; i += 500) {
@@ -40,13 +46,14 @@ async function pushTo(db, uids, { title, body }, data, context) {
       if (r.success) return;
       const code = r.error && r.error.code;
       if (DEAD_TOKEN_ERRORS.has(code)) dead.push(batch[j]);
-      else logger.warn('Push failed', { ...context, code });
+      logger.warn('Push failed', { ...context, code, message: r.error && r.error.message });
     });
     // Forget phones that uninstalled the app or signed out elsewhere.
     await Promise.all(
       dead.map((o) => o.ref.set({ tokens: FieldValue.arrayRemove(o.token) }, { merge: true })),
     );
   }
+  logger.info('Pushed', { ...context, phones: owners.length, sent });
   return sent;
 }
 
@@ -115,6 +122,50 @@ exports.pushAllClear = onDocumentUpdated({ document: 'alerts/{alertId}', ...opti
   if (!(await claim(db, `allclear_${alertId}`))) return;
   const watchers = await alertAudience(db, after);
   await pushTo(db, watchers, message, { kind: 'alert', alertId }, { alertId, allClear: true });
+});
+
+/** Everyone who shares a circle with `uid` (members and owners). */
+async function circleMates(db, uid) {
+  const [memberOf, owned] = await Promise.all([
+    db.collection('circles').where('memberIds', 'array-contains', uid).get(),
+    db.collection('circles').where('ownerId', '==', uid).get(),
+  ]);
+  const ids = new Set();
+  for (const c of [...memberOf.docs, ...owned.docs]) {
+    for (const id of c.data().memberIds || []) ids.add(id);
+    if (c.data().ownerId) ids.add(c.data().ownerId);
+  }
+  ids.delete(uid);
+  return ids;
+}
+
+/**
+ * Someone arrived at or left a place: push the people the app shows it to.
+ * The phone writes `viewerIds`, so only those really in a circle with the
+ * person are pushed.
+ */
+exports.pushPlaceEvent = onDocumentCreated({ document: 'activity/{eventId}', ...options }, async (event) => {
+  const activity = event.data && event.data.data();
+  const message = placePush(activity);
+  if (!message || !activity.userId) return;
+  // Old events (a phone catching up after being offline) aren't news.
+  if (Date.now() - Number(activity.atMillis || 0) > 30 * 60 * 1000) return;
+  const db = getFirestore();
+  const { eventId } = event.params;
+  if (!(await claim(db, `place_${eventId}`))) return;
+  const mates = await circleMates(db, activity.userId);
+  let audience = activity.viewerIds || [];
+  // The phone copies the place's viewers, which may predate people who
+  // joined the circle since: use (and repair) the circle's current members.
+  if (activity.placeId) {
+    const fresh = await refreshPlaceViewers(db, activity.placeId);
+    if (fresh && fresh.includes(activity.userId)) {
+      if (!sameIds(fresh, audience)) await event.data.ref.update({ viewerIds: fresh });
+      audience = fresh;
+    }
+  }
+  const viewers = audience.filter((id) => mates.has(id));
+  await pushTo(db, viewers, message, { kind: 'place' }, { eventId, type: activity.type });
 });
 
 /** A SafeCircle user was invited to a circle. */

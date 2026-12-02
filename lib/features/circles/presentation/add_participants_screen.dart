@@ -10,6 +10,7 @@ import 'package:safecircle/core/widgets/sc_widgets.dart';
 import 'package:safecircle/features/circles/application/circle_service.dart';
 import 'package:safecircle/features/circles/domain/circle.dart';
 import 'package:safecircle/features/circles/presentation/circle_detail_screen.dart';
+import 'package:safecircle/features/circles/presentation/invite_by_text.dart';
 import 'package:safecircle/l10n/l10n.dart';
 
 class AddParticipantsScreen extends ConsumerStatefulWidget {
@@ -32,19 +33,89 @@ class _AddParticipantsScreenState extends ConsumerState<AddParticipantsScreen> {
   bool get _canAdd =>
       _current.name.trim().isNotEmpty && (_current.email ?? '').contains('@');
 
-  void _add() {
-    if (!_canAdd) return;
+  Future<void> _add() async {
+    if (!_canAdd || _saving) return;
+    final members = widget.draft.members;
+    final before = List<Person>.of(members);
+    final added = _current;
     setState(() {
       if (editIndex != null) {
-        widget.draft.members[editIndex!] = _current;
+        members[editIndex!] = _current;
         editIndex = null;
       } else {
-        widget.draft.members.add(_current);
+        members.add(_current);
       }
     });
     _formKey.currentState?.reset();
+    if (widget.isExisting) {
+      await _saveNow(before, (l) => l.participantSavedTo(widget.draft.name), person: added);
+    }
   }
 
+  Future<void> _remove(int i) async {
+    if (_saving) return;
+    final before = List<Person>.of(widget.draft.members);
+    setState(() {
+      widget.draft.members.removeAt(i);
+      if (editIndex == i) {
+        editIndex = null;
+        _formKey.currentState?.reset();
+      } else if (editIndex != null && editIndex! > i) {
+        editIndex = editIndex! - 1;
+      }
+    });
+    if (widget.isExisting) {
+      await _saveNow(before, (l) => l.participantRemovedFrom(widget.draft.name));
+    }
+  }
+
+  /// An existing circle has no Save button: each add, edit or removal is
+  /// saved (and new people invited) straight away. On failure the list goes
+  /// back to how it was, so the screen never shows unsaved people.
+  ///
+  /// [person] is who was just added or edited. If they have no account and
+  /// SafeCircle couldn't text them (no number or no consent), the owner is
+  /// offered to send the invitation from their own phone. If the user left
+  /// the screen before saving finished, a message says so instead.
+  Future<void> _saveNow(List<Person> before, String Function(AppLocalizations) done,
+      {Person? person}) async {
+    final overlay = Overlay.of(context, rootOverlay: true);
+    final l10n = context.l10n;
+    setState(() => _saving = true);
+    try {
+      final service = ref.read(circleServiceProvider);
+      final missing = await service.saveAndInvite(widget.draft, isNew: false);
+      final texted = await service.sendInviteTexts(widget.draft);
+      final offer = person != null && _needsOwnInvite(person, missing);
+      if (offer && mounted) {
+        showScToastOn(overlay, done(l10n));
+        await offerInviteByText(context, widget.draft, person);
+        return;
+      }
+      showScToastOn(overlay, [
+        done(l10n),
+        if (texted > 0) l10n.textInvitationsSent(texted),
+        if (offer) l10n.noAccountYetFor(person.email!.trim()),
+      ].join('\n'));
+    } catch (_) {
+      widget.draft.members
+        ..clear()
+        ..addAll(before);
+      showScToastOn(overlay, l10n.couldNotSaveCircle);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  /// [p] has no SafeCircle account (their email is in [missing]) and
+  /// SafeCircle can't text them either, so only the owner can reach them.
+  static bool _needsOwnInvite(Person p, List<String> missing) {
+    final email = (p.email ?? '').trim().toLowerCase();
+    if (email.isEmpty || !missing.any((m) => m.trim().toLowerCase() == email)) return false;
+    return !(p.smsConsent && p.digits.isNotEmpty);
+  }
+
+  /// Creates a new circle and invites everyone added so far.
   Future<void> _finalize() async {
     if (widget.draft.members.isEmpty || _saving) return;
     setState(() => _saving = true);
@@ -53,11 +124,12 @@ class _AddParticipantsScreenState extends ConsumerState<AddParticipantsScreen> {
       final missing = await service.saveAndInvite(widget.draft, isNew: !widget.isExisting);
       final texted = await service.sendInviteTexts(widget.draft);
       if (!mounted) return;
-      final notes = [
-        if (texted > 0) context.l10n.textInvitationsSent(texted),
-        if (missing.isNotEmpty) context.l10n.noAccountYetFor(missing.join(', ')),
-      ];
-      if (notes.isNotEmpty) showScToast(context, notes.join(' '));
+      if (texted > 0) showScToast(context, context.l10n.textInvitationsSent(texted));
+      for (final p in List<Person>.of(widget.draft.members)) {
+        if (!mounted) return;
+        if (_needsOwnInvite(p, missing)) await offerInviteByText(context, widget.draft, p);
+      }
+      if (!mounted) return;
       if (!widget.isExisting) await startLiveSharingByDefault(context);
       if (!mounted) return;
       Navigator.of(context).pop();
@@ -117,7 +189,7 @@ class _AddParticipantsScreenState extends ConsumerState<AddParticipantsScreen> {
                     variant: editIndex != null || members.isEmpty
                         ? ScButtonVariant.primary
                         : ScButtonVariant.secondary,
-                    onPressed: _canAdd ? _add : null,
+                    onPressed: _canAdd && !_saving ? _add : null,
                   ),
                   const SizedBox(height: 24),
                   Text(context.l10n.participantsCount(members.length), style: ScText.micro()),
@@ -141,22 +213,21 @@ class _AddParticipantsScreenState extends ConsumerState<AddParticipantsScreen> {
                           setState(() => editIndex = i);
                           _formKey.currentState?.load(members[i]);
                         },
-                        onDelete: () => setState(() => members.removeAt(i)),
+                        onDelete: () => _remove(i),
                       ),
                       const SizedBox(height: 10),
                     ],
                 ],
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(26, 8, 26, 20),
-              child: ScButton(
-                label: _saving
-                    ? context.l10n.saving
-                    : (widget.isExisting ? context.l10n.saveCircle : context.l10n.createCircle),
-                onPressed: members.isEmpty || _saving ? null : _finalize,
+            if (!widget.isExisting)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(26, 8, 26, 20),
+                child: ScButton(
+                  label: _saving ? context.l10n.saving : context.l10n.createCircle,
+                  onPressed: members.isEmpty || _saving ? null : _finalize,
+                ),
               ),
-            ),
           ],
         ),
       ),

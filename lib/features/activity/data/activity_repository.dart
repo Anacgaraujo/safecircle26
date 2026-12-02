@@ -21,6 +21,7 @@ class ActivityRepository extends FirestoreRepository {
     required List<String> viewerIds,
     String placeName = '',
     String detail = '',
+    String? placeId,
   }) =>
       db.collection('activity').add({
         'userId': uid,
@@ -30,6 +31,8 @@ class ActivityRepository extends FirestoreRepository {
         'detail': detail,
         'atMillis': DateTime.now().millisecondsSinceEpoch,
         'viewerIds': viewerIds,
+        // Lets the server use the place's circle as it is now (functions/places.js).
+        if (placeId != null) 'placeId': placeId,
       });
 
   Stream<List<ActivityEvent>> activityStream({int limit = 30}) => db

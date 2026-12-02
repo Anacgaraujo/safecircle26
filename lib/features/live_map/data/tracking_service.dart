@@ -13,6 +13,7 @@ import 'package:safecircle/core/data/repositories.dart';
 import 'package:safecircle/core/location/location_service.dart';
 import 'package:safecircle/core/location/position_filter.dart';
 import 'package:safecircle/core/notifications/notification_service.dart';
+import 'package:safecircle/features/places/application/place_regions.dart';
 
 class TrackingService implements LocationSharing {
   TrackingService._();
@@ -146,6 +147,10 @@ class TrackingService implements LocationSharing {
   Future<void> stop({bool markPaused = true}) async {
     _running = false;
     running.value = false;
+    // Pausing clears the position from the status doc, so the first fix
+    // after resuming must publish at once instead of waiting out the
+    // 5-minute gap; otherwise the person vanishes from every map.
+    _lastPublish = null;
     if (_delegates) {
       BackgroundLocationService.stop();
       if (markPaused) {
@@ -182,10 +187,17 @@ class TrackingService implements LocationSharing {
       );
     }
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+      // Keeps updating after the user switches apps (UIBackgroundModes
+      // "location" with "While Using" permission), with the blue location
+      // indicator showing. iOS's automatic pausing is off: once paused in
+      // the background it doesn't resume until the app is opened again,
+      // which would freeze the person on the circle's map.
       return AppleSettings(
         accuracy: LocationAccuracy.high,
         distanceFilter: 25,
-        pauseLocationUpdatesAutomatically: true,
+        activityType: ActivityType.other,
+        pauseLocationUpdatesAutomatically: false,
+        allowBackgroundLocationUpdates: true,
         showBackgroundLocationIndicator: true,
       );
     }
@@ -359,7 +371,8 @@ class TrackingService implements LocationSharing {
     );
     final report = _seededGeofences;
     _seededGeofences = true;
-    if (!report) return;
+    // iOS reports crossings itself, even with the app closed.
+    if (!report || PlaceRegions.instance.watching) return;
     for (final place in mine) {
       final isIn = crossings[place.id];
       if (isIn == null || !place.enabled) continue;
@@ -370,6 +383,7 @@ class TrackingService implements LocationSharing {
           type: isIn ? 'arrive' : 'leave',
           viewerIds: place.viewerIds.isEmpty ? _viewers : place.viewerIds,
           placeName: place.name,
+          placeId: place.id,
         );
       } catch (e) {
         debugPrint('[SafeCircle] geofence event: $e');
