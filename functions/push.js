@@ -10,6 +10,7 @@ const { getMessaging } = require('firebase-admin/messaging');
 const { alertPush, allClearPush, invitePush, placePush, DEAD_TOKEN_ERRORS } = require('./push_messages');
 const { lookupHash } = require('./emergency');
 const { toE164 } = require('./invite_texts');
+const { refreshPlaceViewers, sameIds } = require('./places');
 
 const options = { maxInstances: 10 };
 
@@ -153,7 +154,17 @@ exports.pushPlaceEvent = onDocumentCreated({ document: 'activity/{eventId}', ...
   const { eventId } = event.params;
   if (!(await claim(db, `place_${eventId}`))) return;
   const mates = await circleMates(db, activity.userId);
-  const viewers = (activity.viewerIds || []).filter((id) => mates.has(id));
+  let audience = activity.viewerIds || [];
+  // The phone copies the place's viewers, which may predate people who
+  // joined the circle since: use (and repair) the circle's current members.
+  if (activity.placeId) {
+    const fresh = await refreshPlaceViewers(db, activity.placeId);
+    if (fresh && fresh.includes(activity.userId)) {
+      if (!sameIds(fresh, audience)) await event.data.ref.update({ viewerIds: fresh });
+      audience = fresh;
+    }
+  }
+  const viewers = audience.filter((id) => mates.has(id));
   await pushTo(db, viewers, message, { kind: 'place' }, { eventId, type: activity.type });
 });
 

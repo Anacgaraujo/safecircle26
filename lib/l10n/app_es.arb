@@ -607,5 +607,7 @@
   "placeAddress": "Dirección",
   "searchAddressHint": "Escribe una dirección y busca",
   "addressNotFound": "No se encontró esa dirección",
-  "placeAlertsGoTo": "CÍRCULO QUE RECIBE LAS ALERTAS"
+  "placeAlertsGoTo": "CÍRCULO QUE RECIBE LAS ALERTAS",
+  "alwaysLocationTitle": "Activa la ubicación “Siempre”",
+  "alwaysLocationBody": "Las alertas de lugares solo llegan a tu círculo con SafeCircle cerrado si la ubicación está en Siempre. Toca para abrir Ajustes y luego Ubicación → Siempre."
 }

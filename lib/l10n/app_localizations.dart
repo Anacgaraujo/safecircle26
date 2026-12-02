@@ -3754,6 +3754,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'CIRCLE THAT GETS THE ALERTS'**
   String get placeAlertsGoTo;
+
+  /// No description provided for @alwaysLocationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on “Always” location'**
+  String get alwaysLocationTitle;
+
+  /// No description provided for @alwaysLocationBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Place alerts only reach your circle while SafeCircle is closed if location is set to Always. Tap to open Settings, then Location → Always.'**
+  String get alwaysLocationBody;
 }
 
 class _AppLocalizationsDelegate

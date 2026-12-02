@@ -2274,4 +2274,11 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get placeAlertsGoTo => 'CÍRCULO QUE RECEBE OS ALERTAS';
+
+  @override
+  String get alwaysLocationTitle => 'Ative a localização “Sempre”';
+
+  @override
+  String get alwaysLocationBody =>
+      'Os alertas de lugares só chegam ao seu círculo com o SafeCircle fechado se a localização estiver em Sempre. Toque para abrir os Ajustes e depois Localização → Sempre.';
 }

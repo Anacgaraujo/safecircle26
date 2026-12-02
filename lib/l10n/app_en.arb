@@ -1426,5 +1426,7 @@
   "placeAddress": "Address",
   "searchAddressHint": "Type an address, then search",
   "addressNotFound": "Couldn't find that address",
-  "placeAlertsGoTo": "CIRCLE THAT GETS THE ALERTS"
+  "placeAlertsGoTo": "CIRCLE THAT GETS THE ALERTS",
+  "alwaysLocationTitle": "Turn on “Always” location",
+  "alwaysLocationBody": "Place alerts only reach your circle while SafeCircle is closed if location is set to Always. Tap to open Settings, then Location → Always."
 }

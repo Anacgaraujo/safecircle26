@@ -13,6 +13,7 @@ import 'package:safecircle/core/data/repositories.dart';
 import 'package:safecircle/core/location/location_service.dart';
 import 'package:safecircle/core/location/position_filter.dart';
 import 'package:safecircle/core/notifications/notification_service.dart';
+import 'package:safecircle/features/places/application/place_regions.dart';
 
 class TrackingService implements LocationSharing {
   TrackingService._();
@@ -370,7 +371,8 @@ class TrackingService implements LocationSharing {
     );
     final report = _seededGeofences;
     _seededGeofences = true;
-    if (!report) return;
+    // iOS reports crossings itself, even with the app closed.
+    if (!report || PlaceRegions.instance.watching) return;
     for (final place in mine) {
       final isIn = crossings[place.id];
       if (isIn == null || !place.enabled) continue;
@@ -381,6 +383,7 @@ class TrackingService implements LocationSharing {
           type: isIn ? 'arrive' : 'leave',
           viewerIds: place.viewerIds.isEmpty ? _viewers : place.viewerIds,
           placeName: place.name,
+          placeId: place.id,
         );
       } catch (e) {
         debugPrint('[SafeCircle] geofence event: $e');

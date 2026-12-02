@@ -2144,4 +2144,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get placeAlertsGoTo => '接收提醒的圈子';
+
+  @override
+  String get alwaysLocationTitle => '开启“始终”定位';
+
+  @override
+  String get alwaysLocationBody =>
+      '只有将定位设为“始终”，SafeCircle 关闭时地点提醒才能发送给你的圈子。轻点打开设置，然后选择 位置 → 始终。';
 }

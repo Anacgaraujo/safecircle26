@@ -2260,4 +2260,11 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get placeAlertsGoTo => 'अलर्ट पाने वाला सर्कल';
+
+  @override
+  String get alwaysLocationTitle => 'लोकेशन को “हमेशा” पर करें';
+
+  @override
+  String get alwaysLocationBody =>
+      'ऐप बंद होने पर जगहों के अलर्ट आपके सर्कल तक तभी पहुंचते हैं जब लोकेशन “हमेशा” पर हो। सेटिंग्स खोलने के लिए टैप करें, फिर लोकेशन → हमेशा।';
 }

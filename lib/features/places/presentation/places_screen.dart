@@ -11,6 +11,7 @@ import 'package:safecircle/features/circles/domain/circle.dart';
 import 'package:safecircle/features/live_map/domain/tracking.dart';
 import 'package:safecircle/features/places/application/place_service.dart';
 import 'package:safecircle/features/places/data/place_repository.dart';
+import 'package:safecircle/features/places/presentation/always_location_banner.dart';
 import 'package:safecircle/features/places/presentation/place_icons.dart';
 import 'package:safecircle/features/places/presentation/place_sheet.dart';
 import 'package:safecircle/l10n/l10n.dart';
@@ -56,6 +57,8 @@ class PlacesScreen extends ConsumerWidget {
                     style: ScText.sans(
                         size: 14, weight: FontWeight.w500, color: ScColors.textSecondary, height: 20),
                   ),
+                  const SizedBox(height: 12),
+                  const AlwaysLocationBanner(),
                 ],
               ),
             ),

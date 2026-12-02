@@ -607,5 +607,7 @@
   "placeAddress": "地址",
   "searchAddressHint": "输入地址后搜索",
   "addressNotFound": "找不到该地址",
-  "placeAlertsGoTo": "接收提醒的圈子"
+  "placeAlertsGoTo": "接收提醒的圈子",
+  "alwaysLocationTitle": "开启“始终”定位",
+  "alwaysLocationBody": "只有将定位设为“始终”，SafeCircle 关闭时地点提醒才能发送给你的圈子。轻点打开设置，然后选择 位置 → 始终。"
 }

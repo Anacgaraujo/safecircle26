@@ -607,5 +607,7 @@
   "placeAddress": "Adresse",
   "searchAddressHint": "Saisissez une adresse, puis recherchez",
   "addressNotFound": "Adresse introuvable",
-  "placeAlertsGoTo": "CERCLE QUI REÇOIT LES ALERTES"
+  "placeAlertsGoTo": "CERCLE QUI REÇOIT LES ALERTES",
+  "alwaysLocationTitle": "Activez la localisation « Toujours »",
+  "alwaysLocationBody": "Les alertes de lieux n'atteignent votre cercle quand SafeCircle est fermé que si la localisation est sur Toujours. Touchez pour ouvrir Réglages, puis Position → Toujours."
 }

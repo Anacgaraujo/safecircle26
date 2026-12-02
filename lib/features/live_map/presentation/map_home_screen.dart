@@ -22,6 +22,7 @@ import 'package:safecircle/features/live_map/presentation/widgets/map_controls.d
 import 'package:safecircle/features/live_map/presentation/widgets/map_top_bar.dart';
 import 'package:safecircle/features/live_map/presentation/widgets/member_card.dart';
 import 'package:safecircle/features/live_map/presentation/widgets/safety_strip_view.dart';
+import 'package:safecircle/features/places/presentation/always_location_banner.dart';
 import 'package:safecircle/features/places/data/place_repository.dart';
 import 'package:safecircle/l10n/l10n.dart';
 
@@ -282,6 +283,10 @@ class _MapHomeScreenState extends ConsumerState<MapHomeScreen> with TickerProvid
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(20, 0, 20, 10),
+            child: AlwaysLocationBanner(dismissible: true),
+          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
             child: Row(
