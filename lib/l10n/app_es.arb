@@ -609,5 +609,13 @@
   "addressNotFound": "No se encontró esa dirección",
   "placeAlertsGoTo": "CÍRCULO QUE RECIBE LAS ALERTAS",
   "alwaysLocationTitle": "Activa la ubicación “Siempre”",
-  "alwaysLocationBody": "Las alertas de lugares solo llegan a tu círculo con SafeCircle cerrado si la ubicación está en Siempre. Toca para abrir Ajustes y luego Ubicación → Siempre."
+  "alwaysLocationBody": "Las alertas de lugares solo llegan a tu círculo con SafeCircle cerrado si la ubicación está en Siempre. Toca para abrir Ajustes y luego Ubicación → Siempre.",
+  "circleSharingTitle": "Compartir mi ubicación",
+  "circleSharingOnSub": "Las personas de este círculo ven dónde estás.",
+  "circleSharingOffSub": "En pausa para este círculo. Quien también esté en un círculo con el que compartes te sigue viendo. Las alertas SOS siguen llegando a todos.",
+  "pauseCircleSharingQuestion": "¿Dejar de compartir con {circle}?",
+  "pauseCircleSharingBody": "Las personas de este círculo no verán tu ubicación, tus trayectos ni los avisos de lugares. Tus otros círculos te siguen viendo y el SOS sigue llegando a todos.",
+  "circleSharingPaused": "Ubicación en pausa para {circle}.",
+  "circleSharingResumed": "Ubicación activada para {circle}.",
+  "couldNotChangeSharing": "No se pudo cambiar. Revisa tu conexión e inténtalo de nuevo."
 }

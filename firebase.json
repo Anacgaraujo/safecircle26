@@ -12,7 +12,8 @@
         "node_modules",
         ".git",
         "*.local",
-        "test"
+        "test",
+        "rules_test"
       ]
     }
   ],

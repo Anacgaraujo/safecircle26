@@ -12,13 +12,18 @@ import 'package:safecircle/features/live_map/data/status_repository.dart';
 import 'package:safecircle/features/live_map/domain/tracking.dart';
 import 'package:safecircle/features/places/data/place_repository.dart';
 
-/// The places whose arrive/leave alerts this person's phone reports.
-List<Place> placesToWatch(Iterable<Place> places, String me) => [
+/// The places whose arrive/leave alerts this person's phone reports. A
+/// place belonging to a circle in [pausedCircles] is left out: the person
+/// stopped sharing their location with that circle.
+List<Place> placesToWatch(Iterable<Place> places, String me,
+        {Set<String> pausedCircles = const {}}) =>
+    [
       for (final p in places)
         if (p.id != null &&
             p.enabled &&
             (p.notifyArrive || p.notifyLeave) &&
-            (p.memberIds.isEmpty || p.memberIds.contains(me)))
+            (p.memberIds.isEmpty || p.memberIds.contains(me)) &&
+            !pausedCircles.contains(p.circleId))
           p,
     ];
 
@@ -54,6 +59,7 @@ class PlaceRegions {
   StreamSubscription<User?>? _authSub;
   StreamSubscription<List<Place>>? _placesSub;
   StreamSubscription<bool>? _sharingSub;
+  StreamSubscription<Set<String>>? _pausedSub;
   List<Map<String, Object>> _lastSync = const [];
   Future<void>? _draining;
   bool _drainAgain = false;
@@ -77,8 +83,10 @@ class PlaceRegions {
   void _onUser(User? user) {
     _placesSub?.cancel();
     _sharingSub?.cancel();
+    _pausedSub?.cancel();
     _placesSub = null;
     _sharingSub = null;
+    _pausedSub = null;
     if (user == null) {
       unawaited(_sync(const []));
       return;
@@ -86,9 +94,11 @@ class PlaceRegions {
     final db = FirebaseFirestore.instance;
     List<Place>? places;
     bool? sharing;
+    Set<String>? paused;
     void update() {
-      if (places == null || sharing == null) return;
-      unawaited(_sync(sharing! ? placesToWatch(places!, user.uid) : const []));
+      if (places == null || sharing == null || paused == null) return;
+      unawaited(_sync(
+          sharing! ? placesToWatch(places!, user.uid, pausedCircles: paused!) : const []));
     }
 
     _placesSub = PlaceRepository(db, currentUid: () => user.uid).placesStream().listen(
@@ -108,6 +118,13 @@ class PlaceRegions {
         update();
       },
       onError: (e) => debugPrint('[SafeCircle] place regions sharing: $e'),
+    );
+    _pausedSub = CircleRepository(db, currentUid: () => user.uid).pausedCirclesStream().listen(
+      (ids) {
+        paused = ids;
+        update();
+      },
+      onError: (e) => debugPrint('[SafeCircle] place regions paused circles: $e'),
     );
   }
 
@@ -173,9 +190,12 @@ class PlaceRegions {
     // Paused since iOS queued the crossing.
     final status = await StatusRepository(db, currentUid: uid).myStatus();
     if (status != null && !status.sharing) return;
+    // Circles paused since iOS queued the crossing get no alert.
+    final paused = await CircleRepository(db, currentUid: uid).pausedCircles();
     final mine = {
       for (final p in placesToWatch(
-          await PlaceRepository(db, currentUid: uid).getPlaces(), user.uid))
+          await PlaceRepository(db, currentUid: uid).getPlaces(), user.uid,
+          pausedCircles: paused))
         p.id!: p,
     };
     final session = Session.instance.uid == user.uid && Session.instance.userName.isNotEmpty
@@ -220,5 +240,6 @@ class PlaceRegions {
     await _authSub?.cancel();
     await _placesSub?.cancel();
     await _sharingSub?.cancel();
+    await _pausedSub?.cancel();
   }
 }

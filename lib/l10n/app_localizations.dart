@@ -3766,6 +3766,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Place alerts only reach your circle while SafeCircle is closed if location is set to Always. Tap to open Settings, then Location → Always.'**
   String get alwaysLocationBody;
+
+  /// No description provided for @circleSharingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share my location'**
+  String get circleSharingTitle;
+
+  /// No description provided for @circleSharingOnSub.
+  ///
+  /// In en, this message translates to:
+  /// **'People in this circle see where you are.'**
+  String get circleSharingOnSub;
+
+  /// No description provided for @circleSharingOffSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused for this circle. Anyone who is also in a circle you share with still sees you. SOS alerts still reach everyone.'**
+  String get circleSharingOffSub;
+
+  /// No description provided for @pauseCircleSharingQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop sharing with {circle}?'**
+  String pauseCircleSharingQuestion(String circle);
+
+  /// No description provided for @pauseCircleSharingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'People in this circle won\'t see your location, trips or place alerts. Your other circles keep seeing you, and SOS still reaches everyone.'**
+  String get pauseCircleSharingBody;
+
+  /// No description provided for @circleSharingPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharing paused for {circle}.'**
+  String circleSharingPaused(String circle);
+
+  /// No description provided for @circleSharingResumed.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharing on for {circle}.'**
+  String circleSharingResumed(String circle);
+
+  /// No description provided for @couldNotChangeSharing.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t change sharing. Check your connection and try again.'**
+  String get couldNotChangeSharing;
 }
 
 class _AppLocalizationsDelegate

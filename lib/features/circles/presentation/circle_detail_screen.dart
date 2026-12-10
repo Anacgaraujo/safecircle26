@@ -8,6 +8,7 @@ import 'package:safecircle/core/widgets/feather_icons.dart';
 import 'package:safecircle/core/widgets/person_row.dart';
 import 'package:safecircle/core/widgets/sc_widgets.dart';
 import 'package:safecircle/features/circles/application/circle_service.dart';
+import 'package:safecircle/features/circles/application/circle_sharing.dart';
 import 'package:safecircle/features/circles/data/circle_repository.dart';
 import 'package:safecircle/features/circles/domain/circle.dart';
 import 'package:safecircle/features/circles/presentation/add_participants_screen.dart';
@@ -205,6 +206,11 @@ class _CircleDetailScreenState extends ConsumerState<CircleDetailScreen> {
                 ],
               ),
             ),
+            if (circle.id != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(26, 20, 26, 0),
+                child: _CircleSharingRow(circle: circle),
+              ),
             Padding(
               padding: const EdgeInsets.fromLTRB(26, 26, 26, 12),
               child: ScSectionLabel(context.l10n.participants, icon: FeatherIcons.users),
@@ -265,6 +271,58 @@ class _CircleDetailScreenState extends ConsumerState<CircleDetailScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// "Share my location" with this one circle; the others are not affected.
+class _CircleSharingRow extends ConsumerWidget {
+  const _CircleSharingRow({required this.circle});
+  final Circle circle;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final on = ref.watch(circleSharingOnProvider(circle.id!));
+    final sub = on == false ? context.l10n.circleSharingOffSub : context.l10n.circleSharingOnSub;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 12, 10, 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: ScColors.borderHairline),
+      ),
+      child: Row(
+        children: [
+          Icon(on == false ? FeatherIcons.pauseCircle : FeatherIcons.navigation,
+              size: 20, color: on == false ? ScColors.textMuted : ScColors.brand),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(context.l10n.circleSharingTitle,
+                    style: ScText.sans(size: 15, weight: FontWeight.w700, color: ScColors.textHeading)),
+                const SizedBox(height: 2),
+                Text(sub, style: ScText.sans(size: 12.5, weight: FontWeight.w500, color: ScColors.textMuted)),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Switch(
+            value: on ?? true,
+            onChanged: on == null
+                ? null
+                : (next) => next
+                    ? resumeCircleSharing(context, ref, circle)
+                    : pauseCircleSharing(context, ref, circle),
+            activeTrackColor: ScColors.brand,
+            activeThumbColor: Colors.white,
+            inactiveTrackColor: ScColors.slate200,
+            inactiveThumbColor: Colors.white,
+            trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
+          ),
+        ],
       ),
     );
   }

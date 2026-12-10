@@ -2281,4 +2281,38 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get alwaysLocationBody =>
       'Os alertas de lugares só chegam ao seu círculo com o SafeCircle fechado se a localização estiver em Sempre. Toque para abrir os Ajustes e depois Localização → Sempre.';
+
+  @override
+  String get circleSharingTitle => 'Compartilhar minha localização';
+
+  @override
+  String get circleSharingOnSub =>
+      'As pessoas deste círculo veem onde você está.';
+
+  @override
+  String get circleSharingOffSub =>
+      'Pausado para este círculo. Quem também está em um círculo com que você compartilha ainda vê você. Alertas de SOS continuam chegando a todos.';
+
+  @override
+  String pauseCircleSharingQuestion(String circle) {
+    return 'Parar de compartilhar com $circle?';
+  }
+
+  @override
+  String get pauseCircleSharingBody =>
+      'As pessoas deste círculo não verão sua localização, trajetos nem alertas de lugares. Seus outros círculos continuam vendo você, e o SOS ainda chega a todos.';
+
+  @override
+  String circleSharingPaused(String circle) {
+    return 'Compartilhamento pausado para $circle.';
+  }
+
+  @override
+  String circleSharingResumed(String circle) {
+    return 'Compartilhamento ativado para $circle.';
+  }
+
+  @override
+  String get couldNotChangeSharing =>
+      'Não foi possível alterar o compartilhamento. Verifique sua conexão e tente de novo.';
 }

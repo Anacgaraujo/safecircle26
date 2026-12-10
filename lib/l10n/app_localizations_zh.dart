@@ -2151,4 +2151,36 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get alwaysLocationBody =>
       '只有将定位设为“始终”，SafeCircle 关闭时地点提醒才能发送给你的圈子。轻点打开设置，然后选择 位置 → 始终。';
+
+  @override
+  String get circleSharingTitle => '共享我的位置';
+
+  @override
+  String get circleSharingOnSub => '此圈子的成员可以看到你的位置。';
+
+  @override
+  String get circleSharingOffSub =>
+      '已对此圈子暂停。同时也在你共享的其他圈子里的人仍能看到你。SOS 警报仍会发送给所有人。';
+
+  @override
+  String pauseCircleSharingQuestion(String circle) {
+    return '停止与$circle共享？';
+  }
+
+  @override
+  String get pauseCircleSharingBody =>
+      '此圈子的成员将看不到你的位置、行程和地点提醒。你的其他圈子仍能看到你，SOS 仍会发送给所有人。';
+
+  @override
+  String circleSharingPaused(String circle) {
+    return '已暂停与$circle共享。';
+  }
+
+  @override
+  String circleSharingResumed(String circle) {
+    return '已开启与$circle共享。';
+  }
+
+  @override
+  String get couldNotChangeSharing => '无法更改共享设置。请检查网络后重试。';
 }

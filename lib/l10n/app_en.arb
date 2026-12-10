@@ -1428,5 +1428,34 @@
   "addressNotFound": "Couldn't find that address",
   "placeAlertsGoTo": "CIRCLE THAT GETS THE ALERTS",
   "alwaysLocationTitle": "Turn on “Always” location",
-  "alwaysLocationBody": "Place alerts only reach your circle while SafeCircle is closed if location is set to Always. Tap to open Settings, then Location → Always."
+  "alwaysLocationBody": "Place alerts only reach your circle while SafeCircle is closed if location is set to Always. Tap to open Settings, then Location → Always.",
+  "circleSharingTitle": "Share my location",
+  "circleSharingOnSub": "People in this circle see where you are.",
+  "circleSharingOffSub": "Paused for this circle. Anyone who is also in a circle you share with still sees you. SOS alerts still reach everyone.",
+  "pauseCircleSharingQuestion": "Stop sharing with {circle}?",
+  "@pauseCircleSharingQuestion": {
+    "placeholders": {
+      "circle": {
+        "type": "String"
+      }
+    }
+  },
+  "pauseCircleSharingBody": "People in this circle won't see your location, trips or place alerts. Your other circles keep seeing you, and SOS still reaches everyone.",
+  "circleSharingPaused": "Sharing paused for {circle}.",
+  "@circleSharingPaused": {
+    "placeholders": {
+      "circle": {
+        "type": "String"
+      }
+    }
+  },
+  "circleSharingResumed": "Sharing on for {circle}.",
+  "@circleSharingResumed": {
+    "placeholders": {
+      "circle": {
+        "type": "String"
+      }
+    }
+  },
+  "couldNotChangeSharing": "Couldn't change sharing. Check your connection and try again."
 }

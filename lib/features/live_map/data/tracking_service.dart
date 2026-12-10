@@ -27,6 +27,11 @@ class TrackingService implements LocationSharing {
 
   List<String> _viewers = const [];
   StreamSubscription<List<Circle>>? _circlesSub;
+  StreamSubscription<Set<String>>? _pausedSub;
+  List<Circle>? _circles;
+  /// Circles I stopped sharing with; null until read, so nobody new is
+  /// added to [_viewers] before my choices are known.
+  Set<String>? _pausedCircles;
 
   List<Place> _places = const [];
   StreamSubscription<List<Place>>? _placesSub;
@@ -102,17 +107,13 @@ class TrackingService implements LocationSharing {
 
     _viewers = await _safePeers();
     _circlesSub = _repo.circles.myCirclesStream().listen((circles) {
-      final ids = <String>{Session.instance.uid};
-      for (final c in circles) {
-        ids.addAll(c.memberIds);
-      }
-      final next = ids.toList()..sort();
-      final current = List<String>.from(_viewers)..sort();
-      if (next.join(',') == current.join(',')) return;
-      _viewers = next;
-      _lastPublish = null;
-      _tick();
+      _circles = circles;
+      _refreshViewers();
     }, onError: (e) => debugPrint('[SafeCircle] circles stream: $e'));
+    _pausedSub = _repo.circles.pausedCirclesStream().listen((ids) {
+      _pausedCircles = ids;
+      _refreshViewers();
+    }, onError: (e) => debugPrint('[SafeCircle] paused circles stream: $e'));
     _placesSub = _repo.places.placesStream().listen((p) => _places = p,
         onError: (e) => debugPrint('[SafeCircle] places stream: $e'));
 
@@ -127,6 +128,20 @@ class TrackingService implements LocationSharing {
     }
     _heartbeat = Timer.periodic(const Duration(minutes: 1), (_) => _tick());
     await _tick();
+  }
+
+  /// Recomputes who sees me after a circle or a sharing choice changed,
+  /// and publishes at once so a paused circle loses sight of me right away.
+  void _refreshViewers() {
+    final circles = _circles;
+    final paused = _pausedCircles;
+    if (circles == null || paused == null) return;
+    final next = sharingViewers(circles, paused, Session.instance.uid);
+    final current = List<String>.from(_viewers)..sort();
+    if (next.join(',') == current.join(',')) return;
+    _viewers = next;
+    _lastPublish = null;
+    _tick();
   }
 
   bool _listen() {
@@ -168,7 +183,11 @@ class TrackingService implements LocationSharing {
     _placesSub = null;
     _heartbeat?.cancel();
     await _circlesSub?.cancel();
+    await _pausedSub?.cancel();
     _circlesSub = null;
+    _pausedSub = null;
+    _circles = null;
+    _pausedCircles = null;
     if (markPaused) {
       try {
         await _repo.status.setSharing(false);
@@ -376,6 +395,9 @@ class TrackingService implements LocationSharing {
     for (final place in mine) {
       final isIn = crossings[place.id];
       if (isIn == null || !place.enabled) continue;
+      // Sharing with this place's circle is paused: no arrive/leave alert.
+      // Not read yet: say nothing rather than alert a circle that may be paused.
+      if (_pausedCircles?.contains(place.circleId) ?? true) continue;
       if (isIn && !place.notifyArrive) continue;
       if (!isIn && !place.notifyLeave) continue;
       try {
