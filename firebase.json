@@ -13,7 +13,8 @@
         ".git",
         "*.local",
         "test",
-        "rules_test"
+        "rules_test",
+        "emulator_test"
       ]
     }
   ],

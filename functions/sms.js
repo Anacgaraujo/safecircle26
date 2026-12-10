@@ -4,6 +4,7 @@ const { getFirestore } = require('firebase-admin/firestore');
 const logger = require('firebase-functions/logger');
 
 const { dayKey, allowedCount } = require('./invite_texts');
+const { underNumberCap, budgetCrossings } = require('./alert_texts');
 
 const TWILIO_ACCOUNT_SID = defineSecret('TWILIO_ACCOUNT_SID');
 const TWILIO_AUTH_TOKEN = defineSecret('TWILIO_AUTH_TOKEN');
@@ -40,26 +41,61 @@ async function sendSms(to, body) {
  * Reserves up to `wanted` texts for `uid` today under both daily limits and
  * returns how many may be sent. Counters live in the server-only collection
  * `bucket` (one doc per user plus `_total`), so each kind of text has its own
- * budget: invitations can never use up the budget for emergencies.
+ * budget: invitations can never use up the budget for emergencies. The
+ * user's first `reserve` texts of the day don't depend on the total (see
+ * allowedCount). Crossing 50%, 90% and 100% of the total is logged as an
+ * error, for a log-based alert (docs/SMS.md).
  */
-async function reserveTexts({ bucket, uid, wanted, perUser, total }) {
+async function reserveTexts({ bucket, uid, wanted, perUser, total, reserve = 0 }) {
   if (wanted <= 0) return 0;
   const db = getFirestore();
   const today = dayKey(new Date());
   const userRef = db.collection(bucket).doc(uid);
   const totalRef = db.collection(bucket).doc('_total');
-  return db.runTransaction(async (tx) => {
+  const { n, before } = await db.runTransaction(async (tx) => {
     const [u, t] = await tx.getAll(userRef, totalRef);
     const countOf = (s) => (s.exists && s.data().day === today ? s.data().count || 0 : 0);
     const userCount = countOf(u);
     const totalCount = countOf(t);
-    const n = allowedCount({ wanted, userCount, totalCount, perUser, total });
-    if (n > 0) {
-      tx.set(userRef, { day: today, count: userCount + n });
-      tx.set(totalRef, { day: today, count: totalCount + n });
+    const allowed = allowedCount({ wanted, userCount, totalCount, perUser, total, reserve });
+    if (allowed > 0) {
+      tx.set(userRef, { day: today, count: userCount + allowed });
+      tx.set(totalRef, { day: today, count: totalCount + allowed });
     }
-    return n;
+    return { n: allowed, before: totalCount };
   });
+  for (const level of budgetCrossings(before, before + n, total)) {
+    logger.error('SMS budget alert', { bucket, level, used: before + n, total });
+  }
+  return n;
 }
 
-module.exports = { TWILIO_SECRETS, sendSms, reserveTexts };
+/**
+ * Keeps the numbers that may still get a text of this kind today (at most
+ * `perNumber` each, whoever sends them) and counts one text for each.
+ * Counters live in the server-only collection `bucket`, one doc per number.
+ */
+async function reservePerNumber({ bucket, phones, perNumber }) {
+  if (!phones.length) return [];
+  const db = getFirestore();
+  const today = dayKey(new Date());
+  const refs = phones.map((p) => db.collection(bucket).doc(p));
+  const ok = await db.runTransaction(async (tx) => {
+    const snaps = await tx.getAll(...refs);
+    const counts = {};
+    snaps.forEach((s, i) => {
+      counts[phones[i]] = s.exists && s.data().day === today ? s.data().count || 0 : 0;
+    });
+    const allowed = underNumberCap(phones, counts, perNumber);
+    for (const p of allowed) {
+      tx.set(db.collection(bucket).doc(p), { day: today, count: counts[p] + 1 });
+    }
+    return allowed;
+  });
+  if (ok.length < phones.length) {
+    logger.warn('SMS per-number limit reached', { bucket, skipped: phones.length - ok.length });
+  }
+  return ok;
+}
+
+module.exports = { TWILIO_SECRETS, sendSms, reserveTexts, reservePerNumber };

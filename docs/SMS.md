@@ -49,6 +49,14 @@ How it stays safe and cheap:
   person joins.
 - Each alert is texted once, even if the event is delivered twice
   (`alertTexts/{alertId}`), to at most `EMERGENCY_RECIPIENTS_MAX` people.
+- Alerts are texted only to the sender's own emergency contacts and circle
+  members who agreed to texts, and to accounts the sender is really
+  connected to (`functions/connections.js`). The app chooses an alert's
+  `watcherIds`, so anyone else listed there is ignored. The call-back number
+  in the text must be a valid phone number.
+- One phone number gets at most `EMERGENCY_TEXTS_PER_NUMBER` emergency texts
+  a day from all senders together (`smsQuotaEmergencyNumbers/*`); all-clears
+  for an alert it already got are not counted against it.
 - Missed check-ins: `checkOverdueJourneys` runs every minute. The app raises
   the same alert while it is open; both claim the check-in on the journey, so
   only one alert (and one round of texts) goes out. Check-ins missed more
@@ -58,7 +66,13 @@ How it stays safe and cheap:
   emergency texts: invitations and contact notices share
   `DAILY_TEXTS_PER_USER` / `DAILY_TEXTS_TOTAL` (`smsQuota/*`); emergencies use
   `EMERGENCY_TEXTS_PER_USER` / `EMERGENCY_TEXTS_TOTAL` (`smsQuotaEmergency/*`).
-- Server-only records (`smsQuota`, `smsQuotaEmergency`, `alertTexts`,
+  Accounts older than `EMERGENCY_RESERVE_MIN_AGE_HOURS` keep one full alert
+  (`EMERGENCY_RECIPIENTS_MAX` texts) a day outside the total, so other
+  people's traffic can never stop someone's first SOS of the day.
+- Crossing 50%, 90% and 100% of a daily total logs an `SMS budget alert`
+  error (see "Budget alerts" below).
+- Server-only records (`smsQuota`, `smsQuotaEmergency`,
+  `smsQuotaEmergencyNumbers`, `alertTexts`,
   `contactTexts`, `circles/*/smsInvites`) have no Firestore rule, so apps
   can't read or change them.
 - Texting is best effort on top of the in-app alerts and invitations. Until
@@ -110,6 +124,17 @@ Edit `functions/.env`:
   and emergency-contact notices.
 - `EMERGENCY_RECIPIENTS_MAX`, `EMERGENCY_TEXTS_PER_USER`,
   `EMERGENCY_TEXTS_TOTAL`: the limits for emergency texts.
+- `EMERGENCY_TEXTS_PER_NUMBER`: most emergency texts one number gets a day
+  (default 10).
+- `EMERGENCY_RESERVE_MIN_AGE_HOURS`: how old an account must be to keep its
+  daily reserve (default 24).
+
+### Budget alerts
+
+To be told when texting is unusually busy, in Google Cloud **Logging → Logs
+Explorer**, search `jsonPayload.message="SMS budget alert"`, then choose
+**Actions → Create log alert** and send it to your email. Each daily total
+logs at 50%, 90% and 100%.
 - `RESEND_COOLDOWN_MINUTES`: minimum wait before "Resend invitation" can
   text the same number again (default 5).
 

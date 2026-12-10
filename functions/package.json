@@ -10,7 +10,8 @@
     "test": "node --test test/",
     "deploy": "firebase deploy --only functions",
     "logs": "firebase functions:log",
-    "test:rules": "firebase emulators:exec --only firestore --project demo-safecircle-rules 'node --test rules_test/'"
+    "test:rules": "firebase emulators:exec --only firestore --project demo-safecircle-rules 'node --test rules_test/'",
+    "test:emulator": "firebase emulators:exec --only firestore --project demo-safecircle-rules 'node --test rules_test/ emulator_test/'"
   },
   "dependencies": {
     "firebase-admin": "^14.5.1",

@@ -1,20 +1,23 @@
 // Emergency texts: SOS, silent panic, missed journey check-ins, the all-clear
 // that follows, and the notice a person gets when added as an emergency
 // contact. See docs/SMS.md.
-const crypto = require('node:crypto');
 const { onDocumentCreated, onDocumentUpdated, onDocumentWritten } = require('firebase-functions/v2/firestore');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { defineInt } = require('firebase-functions/params');
 const logger = require('firebase-functions/logger');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
+const { getAuth } = require('firebase-admin/auth');
 
-const { TWILIO_SECRETS, sendSms, reserveTexts } = require('./sms');
+const { TWILIO_SECRETS, sendSms, reserveTexts, reservePerNumber } = require('./sms');
+const { lookupHash, trustedWatchers } = require('./connections');
 const { toE164, hasSmsConsent } = require('./invite_texts');
 const {
   alertMessage,
   allClearMessage,
   contactAddedMessage,
   collectPhones,
+  profilesToText,
+  callBackNumber,
   overdueCheckIn,
   TEXTED_ALERTS,
   ALL_CLEAR_ALERTS,
@@ -24,6 +27,11 @@ const {
 const EMERGENCY_RECIPIENTS_MAX = defineInt('EMERGENCY_RECIPIENTS_MAX', { default: 15 });
 const EMERGENCY_TEXTS_PER_USER = defineInt('EMERGENCY_TEXTS_PER_USER', { default: 60 });
 const EMERGENCY_TEXTS_TOTAL = defineInt('EMERGENCY_TEXTS_TOTAL', { default: 1000 });
+// How many emergency texts one number can get per day, from all senders.
+const EMERGENCY_TEXTS_PER_NUMBER = defineInt('EMERGENCY_TEXTS_PER_NUMBER', { default: 10 });
+// Accounts at least this old always get one full alert's worth of texts a
+// day, even once the project-wide total is used up.
+const EMERGENCY_RESERVE_MIN_AGE_HOURS = defineInt('EMERGENCY_RESERVE_MIN_AGE_HOURS', { default: 24 });
 // Shared with invitations: adding contacts is something anyone can repeat.
 const DAILY_TEXTS_PER_USER = defineInt('DAILY_TEXTS_PER_USER', { default: 20 });
 const DAILY_TEXTS_TOTAL = defineInt('DAILY_TEXTS_TOTAL', { default: 200 });
@@ -34,11 +42,6 @@ const OVERDUE_MAX_AGE_MS = 6 * 60 * 60 * 1000;
 
 const options = { secrets: TWILIO_SECRETS, maxInstances: 10 };
 
-/** Same as lookupHash in lib/core/data/lookup_hash.dart. */
-function lookupHash(value) {
-  return crypto.createHash('sha256').update(`sc:${value}`).digest('hex');
-}
-
 async function profilePhone(db, uid) {
   const snap = await db.doc(`users/${uid}/private/profile`).get();
   return (snap.exists && snap.data().phone) || '';
@@ -46,22 +49,24 @@ async function profilePhone(db, uid) {
 
 /**
  * Everyone to text when `uid` raises an alert: their emergency contacts
- * first, then the people in their circles, then anyone else watching
- * (`watcherIds`) who has a phone number on their profile.
+ * first, then the people in their circles, then the accounts watching
+ * (`watcherIds`) who have a phone number on their profile. The app writes
+ * `watcherIds`, so only people `uid` is really connected to are texted.
  */
 async function alertRecipients(db, uid, watcherIds) {
-  const [contacts, circles, ownPhone] = await Promise.all([
+  const [contacts, circles, ownPhone, trusted] = await Promise.all([
     db.collection(`users/${uid}/contacts`).get(),
     db.collection('circles').where('memberIds', 'array-contains', uid).get(),
     profilePhone(db, uid),
+    trustedWatchers(db, uid),
   ]);
   const members = [];
-  const ownerIds = new Set();
+  const ownerIds = [];
   for (const c of circles.docs) {
     members.push(...(c.data().members || []));
-    if (c.data().ownerId) ownerIds.add(c.data().ownerId);
+    if (c.data().ownerId) ownerIds.push(c.data().ownerId);
   }
-  const others = [...new Set([...(watcherIds || []), ...ownerIds])].filter((id) => id !== uid);
+  const others = profilesToText({ uid, watcherIds, ownerIds, trusted });
   const profiles = others.length
     ? await db.getAll(...others.map((id) => db.doc(`users/${id}/private/profile`)))
     : [];
@@ -75,20 +80,45 @@ async function alertRecipients(db, uid, watcherIds) {
   );
 }
 
-/** Sends `body` to `phones` within the sender's emergency budget. */
-async function sendEmergency({ uid, phones, body, context }) {
+/** Whether `uid`'s account is old enough for the guaranteed daily reserve. */
+async function reserveFor(uid) {
+  try {
+    const created = Date.parse((await getAuth().getUser(uid)).metadata.creationTime);
+    const old = Date.now() - created >= EMERGENCY_RESERVE_MIN_AGE_HOURS.value() * 60 * 60 * 1000;
+    return old ? EMERGENCY_RECIPIENTS_MAX.value() : 0;
+  } catch (e) {
+    logger.warn('Account age unknown: no reserve', { uid, error: String(e) });
+    return 0;
+  }
+}
+
+/**
+ * Sends `body` to `phones` within the per-number cap and the sender's
+ * emergency budget. Established accounts keep a reserve that other
+ * people's traffic can't use up, so one person's first alert of the day
+ * always goes out.
+ */
+async function sendEmergency({ uid, phones, body, context, capPerNumber = true }) {
+  const capped = capPerNumber
+    ? await reservePerNumber({
+        bucket: 'smsQuotaEmergencyNumbers',
+        phones,
+        perNumber: EMERGENCY_TEXTS_PER_NUMBER.value(),
+      })
+    : phones;
   const allowed = await reserveTexts({
     bucket: 'smsQuotaEmergency',
     uid,
-    wanted: phones.length,
+    wanted: capped.length,
     perUser: EMERGENCY_TEXTS_PER_USER.value(),
     total: EMERGENCY_TEXTS_TOTAL.value(),
+    reserve: await reserveFor(uid),
   });
-  if (allowed < phones.length) {
-    logger.warn('Emergency SMS limit reached', { uid, ...context, dropped: phones.length - allowed });
+  if (allowed < capped.length) {
+    logger.warn('Emergency SMS limit reached', { uid, ...context, dropped: capped.length - allowed });
   }
   // All at once, so the last person on the list isn't seconds behind the first.
-  const targets = phones.slice(0, allowed);
+  const targets = capped.slice(0, allowed);
   const results = await Promise.allSettled(targets.map((phone) => sendSms(phone, body)));
   const sentTo = [];
   results.forEach((r, i) => {
@@ -114,7 +144,8 @@ exports.textAlert = onDocumentCreated({ document: 'alerts/{alertId}', ...options
   const sentTo = await sendEmergency({
     uid: alert.fromUid,
     phones,
-    body: alertMessage(alert),
+    // Only a real phone number as the call-back, never other text.
+    body: alertMessage({ ...alert, fromPhone: callBackNumber(alert.fromPhone) }),
     context: { alertId: event.params.alertId, type: alert.type },
   });
   await record.update({ sentTo });
@@ -140,6 +171,9 @@ exports.textAllClear = onDocumentUpdated({ document: 'alerts/{alertId}', ...opti
     phones,
     body: allClearMessage(after),
     context: { alertId: event.params.alertId, allClear: true },
+    // Only people who got this alert's text, once: no flood risk, and the
+    // "they're OK" must not be dropped for the number's daily cap.
+    capPerNumber: false,
   });
 });
 
@@ -249,4 +283,5 @@ exports.checkOverdueJourneys = onSchedule({ schedule: 'every 1 minutes', maxInst
   }
 });
 
-exports.lookupHash = lookupHash;
+// For the emulator tests (emulator_test/).
+exports._alertRecipients = alertRecipients;

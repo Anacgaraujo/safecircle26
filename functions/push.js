@@ -8,8 +8,7 @@ const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 const { getMessaging } = require('firebase-admin/messaging');
 
 const { alertPush, allClearPush, invitePush, placePush, DEAD_TOKEN_ERRORS } = require('./push_messages');
-const { lookupHash } = require('./emergency');
-const { toE164 } = require('./invite_texts');
+const { trustedWatchers } = require('./connections');
 const { refreshPlaceViewers, sameIds } = require('./places');
 
 const options = { maxInstances: 10 };
@@ -55,31 +54,6 @@ async function pushTo(db, uids, { title, body }, data, context) {
   }
   logger.info('Pushed', { ...context, phones: owners.length, sent });
   return sent;
-}
-
-/**
- * The people `uid` may alert: everyone in a circle with them (members and
- * owners) and their emergency contacts who have an account. Alerts are
- * written by the app, so their `watcherIds` are only trusted within this set.
- */
-async function trustedWatchers(db, uid) {
-  const [memberOf, owned, contacts] = await Promise.all([
-    db.collection('circles').where('memberIds', 'array-contains', uid).get(),
-    db.collection('circles').where('ownerId', '==', uid).get(),
-    db.collection(`users/${uid}/contacts`).get(),
-  ]);
-  const ids = new Set();
-  for (const c of [...memberOf.docs, ...owned.docs]) {
-    for (const id of c.data().memberIds || []) ids.add(id);
-    if (c.data().ownerId) ids.add(c.data().ownerId);
-  }
-  const phones = contacts.docs.map((c) => toE164(c.data().digits, c.data().countryCode)).filter(Boolean);
-  const found = await Promise.all(
-    phones.map((p) => db.collection('users').where('phoneHash', '==', lookupHash(p)).limit(1).get()),
-  );
-  for (const q of found) if (!q.empty) ids.add(q.docs[0].id);
-  ids.delete(uid);
-  return ids;
 }
 
 /** The alert's watchers that `fromUid` is really connected to. */
