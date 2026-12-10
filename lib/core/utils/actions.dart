@@ -68,9 +68,33 @@ Future<void> openInMaps(BuildContext context, double? lat, double? lng, {String?
     showScToast(context, context.l10n.noLocationYetShort);
     return Future.value();
   }
-  final q = Uri.encodeComponent(label == null || label.isEmpty ? '$lat,$lng' : label);
-  final uri = kIsWeb
-      ? Uri.parse('https://www.google.com/maps/search/?api=1&query=$lat%2C$lng')
-      : Uri.parse('geo:$lat,$lng?q=$lat,$lng($q)');
-  return _launch(context, uri, context.l10n.couldNotOpenMaps);
+  return _launchMaps(context, mapsUris(lat, lng, label: label));
+}
+
+/// The links to try, in order, to show [lat],[lng] in a maps app. iPhones
+/// have no handler for Android's `geo:` scheme, so they get Apple Maps'
+/// web link, which iOS hands straight to the Maps app. Every platform ends
+/// with a Google Maps web link, for a phone with no maps app at all.
+List<Uri> mapsUris(double lat, double lng, {String? label, TargetPlatform? platform}) {
+  final name = label == null || label.isEmpty ? '$lat,$lng' : label;
+  final web = Uri.parse('https://www.google.com/maps/search/?api=1&query=$lat%2C$lng');
+  if (kIsWeb) return [web];
+  return switch (platform ?? defaultTargetPlatform) {
+    TargetPlatform.iOS || TargetPlatform.macOS => [
+        Uri.https('maps.apple.com', '/', {'ll': '$lat,$lng', 'q': name}),
+        web,
+      ],
+    _ => [Uri.parse('geo:$lat,$lng?q=$lat,$lng(${Uri.encodeComponent(name)})'), web],
+  };
+}
+
+Future<void> _launchMaps(BuildContext context, List<Uri> uris) async {
+  for (final uri in uris) {
+    try {
+      final ok = await launchUrl(uri,
+          mode: kIsWeb ? LaunchMode.platformDefault : LaunchMode.externalApplication);
+      if (ok) return;
+    } catch (_) {}
+  }
+  if (context.mounted) showScToast(context, context.l10n.couldNotOpenMaps);
 }
