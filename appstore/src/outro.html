@@ -1,0 +1,70 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700&family=Poppins:wght@600;700&display=block" rel="stylesheet">
+<style>html,body{margin:0;overflow:hidden;background:#000;-webkit-font-smoothing:antialiased}#v{position:relative;overflow:hidden}</style>
+</head><body><div id="v"></div>
+<script>
+// End card for promo videos. outro.html?w=1920&h=1080 (any size). render(t) draws second t.
+const q = new URLSearchParams(location.search);
+const W = +q.get('w') || 1920, H = +q.get('h') || 1080;
+const U = Math.min(W, H) / 1080;          // 1 design unit
+const TALL = H > W * 1.2;                 // vertical layout
+const TWO = W / H < 1.5;                  // tagline on two lines
+const TAG = TALL ? 76 : TWO ? 68 : 62;    // tagline font size
+const DUR = 4;
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const ease = (x) => { x = clamp(x); return 1 - Math.pow(1 - x, 3); };
+const back = (x) => { x = clamp(x); const c = 1.9; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+const seg = (t, a, b) => ease((t - a) / (b - a));
+const px = (n) => (n * U).toFixed(2) + 'px';
+
+const v = document.getElementById('v');
+v.style.width = W + 'px'; v.style.height = H + 'px';
+
+function rings(t, cy) {
+  // Ripples leaving the icon: a "circle" widening around you.
+  let out = '';
+  for (let k = 0; k < 4; k++) {
+    const start = 0.45 + k * 0.55;
+    if (t < start) continue;
+    const p = ((t - start) / 2.2) % 1;
+    const d = 230 + p * (TALL ? 900 : 1100);
+    const o = (1 - p) * 0.35 * seg(t, start, start + 0.2);
+    out += `<div style="position:absolute;left:50%;top:${cy}px;width:${px(d)};height:${px(d)};transform:translate(-50%,-50%);border-radius:50%;border:${px(2)} solid rgba(255,255,255,${o.toFixed(3)})"></div>`;
+  }
+  return out;
+}
+
+window.render = (t) => {
+  const iconIn = back((t - 0.15) / 0.6);
+  const iconO = seg(t, 0.15, 0.45);
+  const beat = t > 1.05 && t < 1.55 ? Math.sin(((t - 1.05) / 0.5) * Math.PI) * 0.07 : 0;
+  const nameO = seg(t, 0.7, 1.3);
+  const storeO = seg(t, 2.45, 3.0);
+  const words = ['Someone', 'always', 'knows', '<span style="color:#FFC6EA">you’re</span>', '<span style="color:#FFC6EA">safe.</span>'];
+  const tag = words.map((w, i) => {
+    const o = seg(t, 1.35 + i * 0.14, 1.85 + i * 0.14);
+    const br = TWO && i === 2 ? '<br>' : ' ';
+    return `<span style="display:inline-block;opacity:${o.toFixed(3)};transform:translateY(${px((1 - o) * 26)})">${w}</span>${i < words.length - 1 ? br : ''}`;
+  }).join('');
+
+  const iconSize = 230;
+  // Centre the whole group: icon, name, tagline, store line.
+  const groupH = iconSize + 44 + 112 + 34 + TAG * 1.2 * (TWO ? 2 : 1) + (TALL ? 60 : 44) + 36;
+  const cy = H / 2 - (groupH / 2 - iconSize / 2) * U;
+  v.innerHTML = `
+    <div style="position:absolute;inset:0;background:linear-gradient(160deg,#F43BB0 0%,#EC13A4 45%,#B80A80 100%)"></div>
+    <div style="position:absolute;left:50%;top:${cy}px;width:${px(900)};height:${px(900)};transform:translate(-50%,-50%);background:radial-gradient(circle,rgba(255,255,255,${(0.22 * iconO).toFixed(3)}) 0%,rgba(255,255,255,0) 60%)"></div>
+    ${rings(t, cy)}
+    <div style="position:absolute;left:50%;top:${cy}px;transform:translate(-50%,-50%) scale(${(0.35 + 0.65 * iconIn + beat).toFixed(4)});opacity:${iconO.toFixed(3)}">
+      <img src="icon.png" style="display:block;width:${px(iconSize)};height:${px(iconSize)};border-radius:${px(iconSize * 0.225)};box-shadow:0 ${px(30)} ${px(60)} ${px(-18)} rgba(80,0,50,.55)">
+    </div>
+    <div style="position:absolute;left:0;right:0;top:${cy + (iconSize / 2 + 44) * U}px;text-align:center;color:#fff">
+      <div style="font:700 ${px(112)}/1 Poppins;letter-spacing:${px(-2 + (1 - nameO) * 10)};opacity:${nameO.toFixed(3)};transform:translateY(${px((1 - nameO) * 30)})">SafeCircle</div>
+      <div style="margin-top:${px(34)};font:700 ${px(TAG)}/1.2 Poppins;letter-spacing:${px(-0.5)}">${tag}</div>
+      <div style="margin-top:${px(TALL ? 60 : 44)};font:600 ${px(30)} Manrope;letter-spacing:${px(0.5)};color:rgba(255,255,255,.88);opacity:${storeO.toFixed(3)};transform:translateY(${px((1 - storeO) * 14)})">Free on the App Store &amp; Google Play</div>
+    </div>`;
+};
+render(+q.get('t') || 0);
+document.fonts.ready.then(() => { document.body.dataset.ready = '1'; });
+</script></body></html>
