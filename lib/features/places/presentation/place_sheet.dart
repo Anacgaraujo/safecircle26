@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart' hide Circle, Path;
 
 import 'package:safecircle/core/location/location_service.dart';
+import 'package:safecircle/core/location/place_search.dart';
 import 'package:safecircle/core/theme/sc_theme.dart';
 import 'package:safecircle/core/utils/formatters.dart';
 import 'package:safecircle/core/widgets/feather_icons.dart';
@@ -40,10 +43,12 @@ class _PlaceSheetState extends ConsumerState<PlaceSheet> {
   late String _address = widget.existing?.address ?? '';
   late String? _circleId = widget.existing?.circleId ?? widget.circle.id;
   final TextEditingController _search = TextEditingController();
-  List<ScLocation> _results = const [];
+  List<PlaceSuggestion> _results = const [];
   bool _searching = false;
   bool _busy = false;
   bool _locating = false;
+  Timer? _debounce;
+  int _query = 0;
 
   @override
   void initState() {
@@ -53,35 +58,62 @@ class _PlaceSheetState extends ConsumerState<PlaceSheet> {
 
   @override
   void dispose() {
+    _debounce?.cancel();
     _name.dispose();
     _search.dispose();
     super.dispose();
   }
 
-  Future<void> _findAddress() async {
-    final q = _search.text.trim();
-    if (q.isEmpty) return;
-    FocusScope.of(context).unfocus();
+  /// Looks the typed text up once the user pauses, like a maps app.
+  void _onTyped(String text) {
+    _debounce?.cancel();
+    if (text.trim().length < 3) {
+      _query++;
+      setState(() {
+        _results = const [];
+        _searching = false;
+      });
+      return;
+    }
+    _debounce = Timer(const Duration(milliseconds: 350), () => _lookUp(text));
+  }
+
+  Future<void> _lookUp(String text, {bool submitted = false}) async {
+    final id = ++_query;
     setState(() => _searching = true);
-    final found = await LocationService.instance.search(q);
-    if (!mounted) return;
+    final found = await ref.read(placeSearchProvider).suggest(text,
+        nearLat: _lat, nearLng: _lng, language: Localizations.localeOf(context).languageCode);
+    // A newer keystroke has its own lookup running: drop this answer.
+    if (!mounted || id != _query) return;
     setState(() {
       _searching = false;
       _results = found;
     });
-    if (found.isEmpty) {
-      showScToast(context, context.l10n.addressNotFound);
-    } else if (found.length == 1) {
-      _pick(found.first);
-    }
+    if (submitted && found.isEmpty) showScToast(context, context.l10n.addressNotFound);
   }
 
-  void _pick(ScLocation loc) => setState(() {
-        _lat = loc.lat;
-        _lng = loc.lng;
-        _address = loc.label;
-        _results = const [];
-      });
+  void _submitted(String text) {
+    _debounce?.cancel();
+    if (text.trim().isEmpty) return;
+    if (_results.isNotEmpty) return _pick(_results.first);
+    _lookUp(text, submitted: true);
+  }
+
+  void _pick(PlaceSuggestion s) {
+    _debounce?.cancel();
+    _query++;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _lat = s.lat;
+      _lng = s.lng;
+      _address = s.label;
+      _results = const [];
+      _searching = false;
+      _search.text = s.title;
+      // "Lincoln High School" names itself; a bare street address doesn't.
+      if (s.isPoi && _name.text.trim().isEmpty) _name.text = s.title;
+    });
+  }
 
   Circle _chosenCircle(List<Circle> circles) =>
       circles.where((c) => c.id == _circleId).firstOrNull ?? widget.circle;
@@ -227,7 +259,8 @@ class _PlaceSheetState extends ConsumerState<PlaceSheet> {
                 leadingIcon: FeatherIcons.search,
                 keyboardType: TextInputType.streetAddress,
                 textInputAction: TextInputAction.search,
-                onSubmitted: (_) => _findAddress(),
+                onChanged: _onTyped,
+                onSubmitted: _submitted,
               ),
               if (_searching)
                 const Padding(
@@ -236,20 +269,51 @@ class _PlaceSheetState extends ConsumerState<PlaceSheet> {
                       child: SizedBox(
                           width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))),
                 ),
-              for (final r in _results)
-                ScPressable(
-                  pressedScale: .99,
-                  onTap: () => _pick(r),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-                    child: Row(children: [
-                      const Icon(FeatherIcons.mapPin, size: 16, color: ScColors.brand),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(r.label,
-                            style: ScText.sans(size: 14, weight: FontWeight.w600)),
-                      ),
-                    ]),
+              if (_results.isNotEmpty)
+                Container(
+                  margin: const EdgeInsets.only(top: 8),
+                  decoration: BoxDecoration(
+                    color: ScColors.surfaceCard,
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: ScShadows.card,
+                  ),
+                  child: Column(
+                    children: [
+                      for (final (i, r) in _results.indexed) ...[
+                        if (i > 0) const Divider(height: 1, indent: 44, color: ScColors.borderDefault),
+                        ScPressable(
+                          pressedScale: .99,
+                          onTap: () => _pick(r),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 14),
+                            child: Row(children: [
+                              Icon(r.isPoi ? FeatherIcons.mapPin : FeatherIcons.navigation,
+                                  size: 16, color: ScColors.brand),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(r.title,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: ScText.sans(
+                                            size: 14.5,
+                                            weight: FontWeight.w700,
+                                            color: ScColors.textHeading)),
+                                    if (r.subtitle.isNotEmpty)
+                                      Text(r.subtitle,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: ScText.sans(size: 12.5, color: ScColors.textMuted)),
+                                  ],
+                                ),
+                              ),
+                            ]),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
               const SizedBox(height: 14),
