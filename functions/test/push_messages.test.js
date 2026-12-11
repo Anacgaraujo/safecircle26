@@ -46,3 +46,30 @@ test('arrivals and departures', () => {
   assert.equal(placePush({ ...e, type: 'lowBattery' }), null);
   assert.equal(placePush({ ...e, type: 'arrive', placeName: '' }), null);
 });
+
+const { journeyStartPush, journeyAudience } = require('../push_messages');
+
+test('journey start push', () => {
+  const j = { status: 'active', ownerName: 'Ana Souza', circleName: 'Family', note: '' };
+  assert.deepEqual(journeyStartPush(j), {
+    title: 'SafeCircle',
+    body: 'Ana Souza started a journey with "Family". Tap to follow along.',
+  });
+  assert.equal(
+    journeyStartPush({ ...j, note: 'Walking home' }).body,
+    'Ana Souza started a journey ("Walking home") with "Family". Tap to follow along.',
+  );
+  assert.equal(journeyStartPush({ ...j, status: 'finished' }), null);
+  assert.equal(journeyStartPush(null), null);
+});
+
+test('journey start goes only to watchers in the circle', () => {
+  const circle = { ownerId: 'ana', memberIds: ['ana', 'bia', 'caio'] };
+  const j = { ownerId: 'ana', watcherIds: ['bia', 'caio', 'stranger', 'ana', 'bia'] };
+  assert.deepEqual(journeyAudience(j, circle), ['bia', 'caio']);
+  // Owner of the circle is pushed when a member travels.
+  assert.deepEqual(journeyAudience({ ownerId: 'bia', watcherIds: ['ana'] }, circle), ['ana']);
+  // Traveler not in the circle: nobody.
+  assert.deepEqual(journeyAudience({ ownerId: 'x', watcherIds: ['bia'] }, circle), []);
+  assert.deepEqual(journeyAudience(j, null), []);
+});

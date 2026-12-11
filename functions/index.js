@@ -21,6 +21,7 @@ const push = require('./push');
 exports.pushAlert = push.pushAlert;
 exports.pushAllClear = push.pushAllClear;
 exports.pushInvite = push.pushInvite;
+exports.pushJourneyStart = push.pushJourneyStart;
 exports.pushPlaceEvent = push.pushPlaceEvent;
 
 exports.syncPlaceViewers = require('./places').syncPlaceViewers;
@@ -28,6 +29,8 @@ exports.syncPlaceViewers = require('./places').syncPlaceViewers;
 const lookups = require('./lookups');
 exports.syncLookups = lookups.syncLookups;
 exports.stripPublicHashes = lookups.stripPublicHashes;
+
+exports.deleteAccount = require('./account').deleteAccount;
 
 // Non-secret settings live in functions/.env.
 const APP_INVITE_URL = defineString('APP_INVITE_URL', { default: '' });

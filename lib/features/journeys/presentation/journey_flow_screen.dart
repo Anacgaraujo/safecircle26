@@ -11,6 +11,7 @@ import 'package:safecircle/core/theme/sc_theme.dart';
 import 'package:safecircle/core/widgets/async_view.dart';
 import 'package:safecircle/core/widgets/sc_bottom_nav.dart';
 import 'package:safecircle/core/widgets/sc_widgets.dart';
+import 'package:safecircle/features/alerts/presentation/emergency_screen.dart';
 import 'package:safecircle/features/circles/data/circle_repository.dart';
 import 'package:safecircle/features/circles/domain/circle.dart';
 import 'package:safecircle/features/journeys/application/journey_service.dart';
@@ -233,6 +234,17 @@ class _JourneyFlowState extends ConsumerState<JourneyFlow> {
     return circles.where((c) => c.id == circleId).firstOrNull ?? Circle(name: circleName);
   }
 
+  List<Person> _othersInCircle() {
+    final session = ref.read(sessionProvider);
+    return othersInCircle(
+      _activeCircle(),
+      ref.watch(myCirclesProvider).value ?? const <Circle>[],
+      me: session.uid,
+      myEmail: session.userEmail,
+      myPhone: session.userPhone,
+    );
+  }
+
   ScLocation? _livePosition() {
     final id = journeyId;
     final live = id == null ? null : ref.watch(journeyProvider(id)).value;
@@ -243,6 +255,27 @@ class _JourneyFlowState extends ConsumerState<JourneyFlow> {
   void _leaveToTab(ScTab tab) {
     ref.read(mainTabProvider.notifier).select(tab);
     Navigator.of(context).popUntil((route) => route.isFirst);
+  }
+
+  /// SOS sits on top of the journey: hold-to-send as on the Emergency tab,
+  /// and Back returns to the running journey.
+  void _openSos() {
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => const Scaffold(
+        backgroundColor: ScColors.canvas,
+        body: SafeArea(
+          child: Column(
+            children: [
+              Padding(
+                padding: EdgeInsets.fromLTRB(16, 4, 16, 0),
+                child: ScBackButton(),
+              ),
+              Expanded(child: EmergencyScreen()),
+            ],
+          ),
+        ),
+      ),
+    ));
   }
 
   @override
@@ -266,11 +299,14 @@ class _JourneyFlowState extends ConsumerState<JourneyFlow> {
         ),
       _JStep.active => ActiveJourneyStep(
           circle: _activeCircle(),
+          others: _othersInCircle(),
           checkIns: checkIns,
           location: _livePosition(),
           now: DateTime.now(),
           onConfirm: (i) => _openPin(checkIn: i),
           onFinish: () => _openPin(),
+          onBack: () => Navigator.of(context).maybePop(),
+          onSos: _openSos,
         ),
       _JStep.confirmPin => CheckInPinStep(
           finishing: finishing,

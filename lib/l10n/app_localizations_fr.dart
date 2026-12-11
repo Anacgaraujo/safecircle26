@@ -2324,6 +2324,17 @@ class AppLocalizationsFr extends AppLocalizations {
       'Impossible de modifier le partage. Vérifiez votre connexion et réessayez.';
 
   @override
+  String get deleteAccountPasswordHint =>
+      'Saisissez votre mot de passe pour confirmer.';
+
+  @override
+  String get deletingAccount => 'Suppression de votre compte…';
+
+  @override
+  String get couldNotDeleteAccount =>
+      'La suppression de votre compte n\'a pas pu aboutir. Vous êtes toujours connecté : vérifiez votre connexion et réessayez.';
+
+  @override
   String get sendingAlert => 'Envoi de l\'alerte…';
 
   @override

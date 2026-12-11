@@ -2185,6 +2185,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get couldNotChangeSharing => '无法更改共享设置。请检查网络后重试。';
 
   @override
+  String get deleteAccountPasswordHint => '请输入密码以确认。';
+
+  @override
+  String get deletingAccount => '正在删除你的账号…';
+
+  @override
+  String get couldNotDeleteAccount => '未能完成账号删除。你仍处于登录状态，请检查网络连接后重试。';
+
+  @override
   String get sendingAlert => '正在发送警报…';
 
   @override

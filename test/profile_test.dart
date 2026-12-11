@@ -1,4 +1,5 @@
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -87,6 +88,13 @@ void main() {
       expect(session.userName, 'Ana R.', reason: 'an empty name keeps the current one');
     });
 
+    test('removing my phone takes it off the circles I own', () async {
+      final mine = await db.collection('circles').add(
+          {'name': 'Mine', 'ownerId': 'ana', 'ownerPhone': '+1 (212) 555-0000', 'memberIds': ['ana']});
+      await service().updateProfile(name: 'Ana', phone: '');
+      expect((await mine.get()).data()!.containsKey('ownerPhone'), isFalse);
+    });
+
     test('a new photo is remembered', () async {
       await service().updatePhoto('/photos/me.jpg');
       expect(session.userPhoto, '/photos/me.jpg');
@@ -128,12 +136,19 @@ void main() {
       expect((await db.doc('users/ana').get()).data()?['settings'], isNull);
     });
 
-    test('deleting the account signs out even when auth asks for a recent login', () async {
-      await db.doc('users/ana').set({'name': 'Ana Ribeiro'});
-      when(() => auth.deleteAccount()).thenThrow(Exception('requires-recent-login'));
-      when(() => auth.logout()).thenAnswer((_) async {});
-      await service().deleteAccount();
-      verify(() => auth.logout()).called(1);
+    test('H3: deleting the account checks the password, then deletes it on the server', () async {
+      when(() => auth.deleteAccount(email: any(named: 'email'), password: any(named: 'password')))
+          .thenAnswer((_) async {});
+      await service().deleteAccount(password: 'secret');
+      verify(() => auth.deleteAccount(email: 'ana@example.com', password: 'secret')).called(1);
+    });
+
+    test('H3: a failed deletion is reported, never shown as done', () async {
+      when(() => auth.deleteAccount(email: any(named: 'email'), password: any(named: 'password')))
+          .thenThrow(const AccountDeletionException());
+      await expectLater(service().deleteAccount(password: 'secret'),
+          throwsA(isA<AccountDeletionException>()));
+      await expectLater(service().deleteAccount(password: ''), throwsA(isA<FirebaseAuthException>()));
     });
   });
 

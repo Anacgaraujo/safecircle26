@@ -3815,6 +3815,24 @@ abstract class AppLocalizations {
   /// **'Couldn\'t change sharing. Check your connection and try again.'**
   String get couldNotChangeSharing;
 
+  /// No description provided for @deleteAccountPasswordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your password to confirm.'**
+  String get deleteAccountPasswordHint;
+
+  /// No description provided for @deletingAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleting your account…'**
+  String get deletingAccount;
+
+  /// No description provided for @couldNotDeleteAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t finish deleting your account. You\'re still signed in: check your connection and try again.'**
+  String get couldNotDeleteAccount;
+
   /// No description provided for @sendingAlert.
   ///
   /// In en, this message translates to:

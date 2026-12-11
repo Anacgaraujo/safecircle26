@@ -2303,6 +2303,17 @@ class AppLocalizationsHi extends AppLocalizations {
       'शेयरिंग नहीं बदल सकी। अपना कनेक्शन जाँचें और फिर से कोशिश करें।';
 
   @override
+  String get deleteAccountPasswordHint =>
+      'पुष्टि करने के लिए अपना पासवर्ड डालें।';
+
+  @override
+  String get deletingAccount => 'आपका खाता हटाया जा रहा है…';
+
+  @override
+  String get couldNotDeleteAccount =>
+      'आपका खाता पूरी तरह हटाया नहीं जा सका। आप अभी भी साइन इन हैं: अपना कनेक्शन जांचें और फिर कोशिश करें।';
+
+  @override
   String get sendingAlert => 'अलर्ट भेजा जा रहा है…';
 
   @override

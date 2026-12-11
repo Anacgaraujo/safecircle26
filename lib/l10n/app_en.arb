@@ -1458,6 +1458,9 @@
     }
   },
   "couldNotChangeSharing": "Couldn't change sharing. Check your connection and try again.",
+  "deleteAccountPasswordHint": "Enter your password to confirm.",
+  "deletingAccount": "Deleting your account…",
+  "couldNotDeleteAccount": "Couldn't finish deleting your account. You're still signed in: check your connection and try again.",
   "sendingAlert": "Sending alert…",
   "alertNotDeliveredYet": "Not sent yet: no connection. It will go out as soon as you're back online. Text your emergency contacts now."
 }
