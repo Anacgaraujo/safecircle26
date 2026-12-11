@@ -14,6 +14,7 @@ class ActiveJourneyStep extends StatelessWidget {
   const ActiveJourneyStep({
     super.key,
     required this.circle,
+    required this.others,
     required this.checkIns,
     required this.location,
     required this.now,
@@ -24,6 +25,9 @@ class ActiveJourneyStep extends StatelessWidget {
   });
 
   final Circle circle;
+
+  /// The other people in [circle], with their numbers: who Messages texts.
+  final List<Person> others;
   final List<CheckIn> checkIns;
   final ScLocation? location;
   final DateTime now;
@@ -169,10 +173,10 @@ class ActiveJourneyStep extends StatelessWidget {
                               style: ScText.sans(size: 17, weight: FontWeight.w800, color: ScColors.textHeading))),
                       SizedBox(
                         height: 32,
-                        width: 32.0 + (circle.members.length.clamp(1, 3) - 1) * 22,
+                        width: 32.0 + (others.length.clamp(1, 3) - 1) * 22,
                         child: Stack(
                           children: [
-                            for (var i = 0; i < circle.members.length.clamp(0, 3); i++)
+                            for (var i = 0; i < others.length.clamp(0, 3); i++)
                               Positioned(
                                 left: i * 22,
                                 child: Container(
@@ -181,8 +185,8 @@ class ActiveJourneyStep extends StatelessWidget {
                                     border: Border.all(color: ScColors.canvas, width: 2),
                                   ),
                                   child: ScAvatar(
-                                      image: circle.members[i].image,
-                                      name: circle.members[i].name,
+                                      image: others[i].image,
+                                      name: others[i].name,
                                       size: 28),
                                 ),
                               ),
@@ -228,7 +232,7 @@ class ActiveJourneyStep extends StatelessWidget {
                     child: TextButton.icon(
                       onPressed: () => messageGroup(
                         context,
-                        circle.members.map((m) => m.digits.isEmpty ? null : m.fullPhone),
+                        others.map((m) => m.digits.isEmpty ? null : m.fullPhone),
                       ),
                       icon: const Icon(FeatherIcons.messageCircle, size: 18, color: ScColors.textSecondary),
                       label: Text(context.l10n.messages,

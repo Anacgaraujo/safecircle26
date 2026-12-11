@@ -16,6 +16,7 @@ import 'package:safecircle/features/alerts/domain/safety_alert.dart';
 import 'package:safecircle/features/alerts/presentation/alert_detail_screen.dart';
 import 'package:safecircle/features/alerts/presentation/emergency_screen.dart';
 import 'package:safecircle/features/circles/data/circle_repository.dart';
+import 'package:safecircle/features/circles/domain/circle.dart';
 import 'package:safecircle/features/circles/presentation/circles_screen.dart';
 import 'package:safecircle/features/journeys/data/journey_monitor.dart';
 import 'package:safecircle/features/journeys/data/journey_repository.dart';
@@ -43,6 +44,13 @@ class _MainShellState extends ConsumerState<MainShell> with WidgetsBindingObserv
 
   List<Journey> _watched = const [];
   List<SafetyAlert> _incoming = const [];
+  List<Circle> _myCircles = const [];
+  late final Session _session = ref.read(sessionProvider);
+
+  void _syncOwnerPhone() {
+    ref.read(circleRepositoryProvider).syncOwnerPhone(_myCircles).catchError(
+        (e) => debugPrint('[SafeCircle] sync owner phone: $e'));
+  }
 
   void _select(ScTab t) => ref.read(mainTabProvider.notifier).select(t);
 
@@ -86,6 +94,13 @@ class _MainShellState extends ConsumerState<MainShell> with WidgetsBindingObserv
 
     ref.read(liveSharingProvider.notifier).startIfAllowed();
     WidgetsBinding.instance.addObserver(this);
+
+    // Circles I own carry my phone, so their members can text me.
+    ref.listenManual(myCirclesProvider, (_, next) {
+      _myCircles = next.value ?? _myCircles;
+      _syncOwnerPhone();
+    }, fireImmediately: true);
+    _session.addListener(_syncOwnerPhone);
 
     ref.listenManual(pendingInvitesProvider, (_, next) {
       (next.value ?? const []).forEach(notifications.notifyInvite);
@@ -141,6 +156,7 @@ class _MainShellState extends ConsumerState<MainShell> with WidgetsBindingObserv
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _session.removeListener(_syncOwnerPhone);
     PushService.instance.onOpen = null;
     JourneyMonitor.instance.stop();
     super.dispose();
