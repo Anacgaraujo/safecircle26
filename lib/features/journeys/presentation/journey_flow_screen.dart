@@ -234,6 +234,17 @@ class _JourneyFlowState extends ConsumerState<JourneyFlow> {
     return circles.where((c) => c.id == circleId).firstOrNull ?? Circle(name: circleName);
   }
 
+  List<Person> _othersInCircle() {
+    final session = ref.read(sessionProvider);
+    return othersInCircle(
+      _activeCircle(),
+      ref.watch(myCirclesProvider).value ?? const <Circle>[],
+      me: session.uid,
+      myEmail: session.userEmail,
+      myPhone: session.userPhone,
+    );
+  }
+
   ScLocation? _livePosition() {
     final id = journeyId;
     final live = id == null ? null : ref.watch(journeyProvider(id)).value;
@@ -288,6 +299,7 @@ class _JourneyFlowState extends ConsumerState<JourneyFlow> {
         ),
       _JStep.active => ActiveJourneyStep(
           circle: _activeCircle(),
+          others: _othersInCircle(),
           checkIns: checkIns,
           location: _livePosition(),
           now: DateTime.now(),
