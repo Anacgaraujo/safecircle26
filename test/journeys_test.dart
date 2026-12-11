@@ -211,7 +211,7 @@ void main() {
 
     test('ending normally clears my SOS; ending with the panic PIN keeps the alert open', () async {
       final started = await service().start(circle: family, checkIns: plan());
-      await service().alerts.fireSos();
+      await service().alerts.fireAlert(type: 'sos');
       await service().finish(
           journeyId: started.id,
           checkIns: plan(),

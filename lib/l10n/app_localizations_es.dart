@@ -2313,4 +2313,11 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get couldNotChangeSharing =>
       'No se pudo cambiar. Revisa tu conexión e inténtalo de nuevo.';
+
+  @override
+  String get sendingAlert => 'Enviando alerta…';
+
+  @override
+  String get alertNotDeliveredYet =>
+      'Aún no se envió: no hay conexión. Saldrá en cuanto vuelvas a estar en línea. Escribe ahora a tus contactos de emergencia.';
 }

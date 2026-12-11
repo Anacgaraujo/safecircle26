@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +11,7 @@ import 'package:safecircle/features/alerts/data/alert_repository.dart';
 import 'package:safecircle/features/alerts/domain/alert_position.dart';
 import 'package:safecircle/features/alerts/domain/safety_alert.dart';
 import 'package:safecircle/features/alerts/presentation/emergency_screen.dart';
+import 'package:safecircle/features/alerts/presentation/widgets/alert_sent_view.dart';
 import 'package:safecircle/features/circles/domain/circle.dart';
 import 'package:safecircle/features/contacts/data/contacts_repository.dart';
 import 'package:safecircle/features/journeys/domain/journey.dart';
@@ -91,16 +94,39 @@ void main() {
     });
 
     test('an SOS carries the position and reaches the circle', () async {
-      final sos = service();
-      expect(await sos.send(await sos.currentPosition()), 1);
+      ScLocation? shown;
+      final sent = await service().send(onLocation: (l) => shown = l);
+      await sent.delivered;
+      await pumpEventQueue();
       final a = (await db.collection('alerts').get()).docs.single.data();
       expect(a['type'], 'sos');
       expect(a['location'], 'Lower Manhattan');
       expect(a['watcherIds'], ['bia']);
+      expect(shown?.label, 'Lower Manhattan');
+    });
+
+    test('H4: the SOS goes out with the last known position, without waiting for GPS', () async {
+      final gps = Completer<ScLocation?>();
+      final sos = SosService(
+        AlertRepository(db,
+            contacts: ContactsRepository(db, currentUid: () => 'ana'), currentUid: () => 'ana'),
+        locate: () => gps.future,
+        locateQuickly: () async => const ScLocation(lat: 40.7, lng: -74.0, label: ''),
+      );
+      final sent = await sos.send();
+      await sent.delivered;
+      var a = (await db.collection('alerts').doc(sent.id).get()).data()!;
+      expect(a['lat'], 40.7, reason: 'written before GPS answered');
+
+      gps.complete(here);
+      await pumpEventQueue();
+      a = (await db.collection('alerts').doc(sent.id).get()).data()!;
+      expect(a['lat'], here.lat);
+      expect(a['location'], 'Lower Manhattan');
     });
 
     test('cancelling resolves my SOS; a watcher can resolve and reopen', () async {
-      await service().send(here);
+      await (await service().send()).delivered;
       final id = (await db.collection('alerts').get()).docs.single.id;
       await service().cancel();
       expect((await db.collection('alerts').doc(id).get())['resolved'], isTrue);
@@ -155,6 +181,34 @@ void main() {
       expect(find.text('Alert sent'), findsOneWidget);
       expect(find.text('8:10 PM · just now'), findsOneWidget);
       expect(find.text("Cancel alert — I'm safe"), findsOneWidget);
+    });
+
+    Widget sentView({required bool sending, required bool stalled}) => ProviderScope(
+          overrides: [contactsProvider.overrideWith((ref) => Stream.value([Person(name: 'Carlos Lima')]))],
+          child: MaterialApp(
+              home: Scaffold(
+                  body: AlertSentView(
+                      sentAt: '8:10 PM', onCancel: () {}, sending: sending, stalled: stalled))),
+        );
+
+    testWidgets('H4: says "Sending" until the server has the alert', (tester) async {
+      await tester.pumpWidget(sentView(sending: true, stalled: false));
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.text('Sending alert…'), findsOneWidget);
+      expect(find.text('Alert sent'), findsNothing);
+      expect(find.byKey(const ValueKey('alertNotDelivered')), findsNothing);
+
+      await tester.pumpWidget(sentView(sending: false, stalled: false));
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.text('Alert sent'), findsOneWidget);
+    });
+
+    testWidgets('H4: offline, it says the alert has not gone and to text contacts', (tester) async {
+      await tester.pumpWidget(sentView(sending: true, stalled: true));
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.byKey(const ValueKey('alertNotDelivered')), findsOneWidget);
+      expect(find.textContaining('Not sent yet'), findsOneWidget);
+      expect(find.text('Text my location to contacts'), findsOneWidget);
     });
   });
 }

@@ -2322,4 +2322,11 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get couldNotChangeSharing =>
       'Impossible de modifier le partage. Vérifiez votre connexion et réessayez.';
+
+  @override
+  String get sendingAlert => 'Envoi de l\'alerte…';
+
+  @override
+  String get alertNotDeliveredYet =>
+      'Pas encore envoyée : pas de connexion. Elle partira dès que vous serez de nouveau en ligne. Envoyez un SMS à vos contacts d\'urgence maintenant.';
 }

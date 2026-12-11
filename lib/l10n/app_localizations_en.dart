@@ -2288,4 +2288,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get couldNotChangeSharing =>
       'Couldn\'t change sharing. Check your connection and try again.';
+
+  @override
+  String get sendingAlert => 'Sending alert…';
+
+  @override
+  String get alertNotDeliveredYet =>
+      'Not sent yet: no connection. It will go out as soon as you\'re back online. Text your emergency contacts now.';
 }

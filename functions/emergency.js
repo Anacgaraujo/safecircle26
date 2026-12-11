@@ -66,7 +66,9 @@ async function alertRecipients(db, uid, watcherIds) {
     members.push(...(c.data().members || []));
     if (c.data().ownerId) ownerIds.push(c.data().ownerId);
   }
-  const others = profilesToText({ uid, watcherIds, ownerIds, trusted });
+  // Everyone the sender is connected to: the app no longer waits to list
+  // them before writing the alert (audit H4).
+  const others = profilesToText({ uid, watcherIds: [...(watcherIds || []), ...trusted], ownerIds, trusted });
   const profiles = others.length
     ? await db.getAll(...others.map((id) => db.doc(`users/${id}/private/profile`)))
     : [];
@@ -128,6 +130,31 @@ async function sendEmergency({ uid, phones, body, context, capPerNumber = true }
   return sentTo;
 }
 
+/**
+ * The app writes an SOS at once with the phone's last known position, or
+ * none, and adds a fresh one (with the address) a few seconds later (audit
+ * H4). Wait up to LOCATION_WAIT_MS for it so the text carries it, but never
+ * longer: the text matters more than the address.
+ */
+const LOCATION_WAIT_MS = 12000;
+async function withLocation(ref, alert, { waitMs = LOCATION_WAIT_MS, stepMs = 2000 } = {}) {
+  // Only the SOS is written before its position is known.
+  if (alert.type !== 'sos' || !needsLocation(alert)) return alert;
+  let latest = alert;
+  for (let waited = 0; waited < waitMs && needsLocation(latest); waited += stepMs) {
+    await new Promise((r) => setTimeout(r, stepMs));
+    const snap = await ref.get();
+    if (!snap.exists) break;
+    latest = snap.data();
+  }
+  return latest;
+}
+
+/** Whether the alert is still missing its position or the address. */
+function needsLocation(alert) {
+  return alert.lat == null || alert.lng == null || !String(alert.location || '').trim();
+}
+
 /** SOS, silent panic or missed check-in: text everyone watching. */
 exports.textAlert = onDocumentCreated({ document: 'alerts/{alertId}', ...options }, async (event) => {
   const alert = event.data && event.data.data();
@@ -140,12 +167,15 @@ exports.textAlert = onDocumentCreated({ document: 'alerts/{alertId}', ...options
   } catch (e) {
     return;
   }
-  const phones = await alertRecipients(db, alert.fromUid, alert.watcherIds);
+  const [phones, located] = await Promise.all([
+    alertRecipients(db, alert.fromUid, alert.watcherIds),
+    withLocation(event.data.ref, alert),
+  ]);
   const sentTo = await sendEmergency({
     uid: alert.fromUid,
     phones,
     // Only a real phone number as the call-back, never other text.
-    body: alertMessage({ ...alert, fromPhone: callBackNumber(alert.fromPhone) }),
+    body: alertMessage({ ...located, fromPhone: callBackNumber(located.fromPhone) }),
     context: { alertId: event.params.alertId, type: alert.type },
   });
   await record.update({ sentTo });
@@ -280,3 +310,5 @@ exports.checkOverdueJourneys = onSchedule({ schedule: 'every 1 minutes', maxInst
 
 // For the emulator tests (emulator_test/).
 exports._alertRecipients = alertRecipients;
+exports._withLocation = withLocation;
+exports._needsLocation = needsLocation;

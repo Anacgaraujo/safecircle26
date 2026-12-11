@@ -2301,4 +2301,11 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get couldNotChangeSharing =>
       'शेयरिंग नहीं बदल सकी। अपना कनेक्शन जाँचें और फिर से कोशिश करें।';
+
+  @override
+  String get sendingAlert => 'अलर्ट भेजा जा रहा है…';
+
+  @override
+  String get alertNotDeliveredYet =>
+      'अभी तक नहीं भेजा गया: कोई कनेक्शन नहीं है। ऑनलाइन होते ही यह चला जाएगा। अभी अपने आपातकालीन संपर्कों को मैसेज करें।';
 }

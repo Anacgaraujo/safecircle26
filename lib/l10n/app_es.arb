@@ -617,5 +617,7 @@
   "pauseCircleSharingBody": "Las personas de este círculo no verán tu ubicación, tus trayectos ni los avisos de lugares. Tus otros círculos te siguen viendo y el SOS sigue llegando a todos.",
   "circleSharingPaused": "Ubicación en pausa para {circle}.",
   "circleSharingResumed": "Ubicación activada para {circle}.",
-  "couldNotChangeSharing": "No se pudo cambiar. Revisa tu conexión e inténtalo de nuevo."
+  "couldNotChangeSharing": "No se pudo cambiar. Revisa tu conexión e inténtalo de nuevo.",
+  "sendingAlert": "Enviando alerta…",
+  "alertNotDeliveredYet": "Aún no se envió: no hay conexión. Saldrá en cuanto vuelvas a estar en línea. Escribe ahora a tus contactos de emergencia."
 }

@@ -3814,6 +3814,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t change sharing. Check your connection and try again.'**
   String get couldNotChangeSharing;
+
+  /// No description provided for @sendingAlert.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending alert…'**
+  String get sendingAlert;
+
+  /// No description provided for @alertNotDeliveredYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent yet: no connection. It will go out as soon as you\'re back online. Text your emergency contacts now.'**
+  String get alertNotDeliveredYet;
 }
 
 class _AppLocalizationsDelegate

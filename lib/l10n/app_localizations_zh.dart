@@ -2183,4 +2183,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get couldNotChangeSharing => '无法更改共享设置。请检查网络后重试。';
+
+  @override
+  String get sendingAlert => '正在发送警报…';
+
+  @override
+  String get alertNotDeliveredYet => '尚未发送：没有网络连接。恢复联网后会立即发出。现在就给你的紧急联系人发短信。';
 }

@@ -1457,5 +1457,7 @@
       }
     }
   },
-  "couldNotChangeSharing": "Couldn't change sharing. Check your connection and try again."
+  "couldNotChangeSharing": "Couldn't change sharing. Check your connection and try again.",
+  "sendingAlert": "Sending alert…",
+  "alertNotDeliveredYet": "Not sent yet: no connection. It will go out as soon as you're back online. Text your emergency contacts now."
 }

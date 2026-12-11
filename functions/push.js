@@ -8,7 +8,7 @@ const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 const { getMessaging } = require('firebase-admin/messaging');
 
 const { alertPush, allClearPush, invitePush, placePush, DEAD_TOKEN_ERRORS } = require('./push_messages');
-const { contactUids, trustedWatchers } = require('./connections');
+const { trustedWatchers } = require('./connections');
 const { refreshPlaceViewers, sameIds } = require('./places');
 
 const options = { maxInstances: 10 };
@@ -80,11 +80,13 @@ exports.pushAlert = onDocumentCreated({ document: 'alerts/{alertId}', ...options
   const db = getFirestore();
   const { alertId } = event.params;
   if (!(await claim(db, `alert_${alertId}`))) return;
-  const [listed, contacts] = await Promise.all([alertAudience(db, alert), contactUids(db, alert.fromUid)]);
-  // The app can no longer look up which emergency contacts have an account
-  // (only the server reads lookups in bulk), so add them here: this push,
-  // and the alert's watcherIds so it shows in their app.
-  const extra = contacts.filter((id) => !listed.includes(id));
+  // The app writes the alert at once with only the people it already knows
+  // (audit H4), so everyone the sender is connected to (circles and
+  // emergency contacts who use the app) is added here: to this push, and to
+  // the alert's watcherIds so it shows in their app.
+  const trusted = await trustedWatchers(db, alert.fromUid);
+  const listed = (alert.watcherIds || []).filter((id) => trusted.has(id));
+  const extra = [...trusted].filter((id) => !listed.includes(id));
   if (extra.length) await event.data.ref.update({ watcherIds: FieldValue.arrayUnion(...extra) });
   const watchers = [...listed, ...extra];
   const sent = await pushTo(db, watchers, message, { kind: 'alert', alertId }, { alertId, type: alert.type });

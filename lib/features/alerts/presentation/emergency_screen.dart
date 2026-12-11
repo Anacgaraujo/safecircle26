@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -23,6 +25,11 @@ class EmergencyScreen extends ConsumerStatefulWidget {
 class _EmergencyScreenState extends ConsumerState<EmergencyScreen>
     with SingleTickerProviderStateMixin {
   bool sent = false;
+  // Written on the phone but not yet confirmed by the server.
+  bool sending = false;
+  // Still not confirmed after a few seconds: probably offline.
+  bool stalled = false;
+  Timer? _stallTimer;
   String sentAt = '';
   ScLocation? location;
   int reached = 0;
@@ -56,6 +63,10 @@ class _EmergencyScreenState extends ConsumerState<EmergencyScreen>
             ? ScLocation(lat: a.lat!, lng: a.lng!, label: a.location)
             : null;
       });
+    } else if (open.isNotEmpty) {
+      // The server adds everyone the sender is connected to after it lands.
+      final n = open.first.watcherCount;
+      if (n != reached) setState(() => reached = n);
     } else if (open.isEmpty && sent) {
       setState(() => sent = false);
     }
@@ -63,6 +74,7 @@ class _EmergencyScreenState extends ConsumerState<EmergencyScreen>
 
   @override
   void dispose() {
+    _stallTimer?.cancel();
     _hold.dispose();
     super.dispose();
   }
@@ -73,22 +85,35 @@ class _EmergencyScreenState extends ConsumerState<EmergencyScreen>
     if (_hold.status != AnimationStatus.completed) _hold.value = 0;
   }
 
+  /// Writes the SOS at once and shows "Sending…" until the server has it.
+  /// If that takes more than a few seconds (offline), says so and points to
+  /// texting the emergency contacts from the phone; the alert still goes
+  /// out by itself once the connection is back.
   Future<void> _fire() async {
     final sos = ref.read(sosServiceProvider);
     setState(() {
       sentAt = scClock(DateTime.now());
       sent = true;
+      sending = true;
+      stalled = false;
       _hold.value = 0;
     });
-    final loc = await sos.currentPosition();
-    if (mounted) setState(() => location = loc);
+    _stallTimer?.cancel();
+    _stallTimer = Timer(const Duration(seconds: 5), () {
+      if (mounted && sending) setState(() => stalled = true);
+    });
     try {
-      final n = await sos.send(loc);
-      if (mounted) setState(() => reached = n);
+      final alert = await sos.send(onLocation: (loc) {
+        if (mounted) setState(() => location = loc);
+      });
+      await alert.delivered;
+      _stallTimer?.cancel();
+      if (mounted) setState(() => sending = stalled = false);
     } catch (e) {
       debugPrint('[SafeCircle] fireSos: $e');
+      _stallTimer?.cancel();
       if (mounted) {
-        setState(() => sent = false);
+        setState(() => sent = sending = stalled = false);
         showScToast(context, context.l10n.couldNotSendAlert);
       }
     }
@@ -96,7 +121,8 @@ class _EmergencyScreenState extends ConsumerState<EmergencyScreen>
 
   void _cancel() {
     ref.read(sosServiceProvider).cancel();
-    setState(() => sent = false);
+    _stallTimer?.cancel();
+    setState(() => sent = sending = stalled = false);
   }
 
   @override
@@ -110,6 +136,8 @@ class _EmergencyScreenState extends ConsumerState<EmergencyScreen>
               sentAt: sentAt,
               location: location,
               reached: reached,
+              sending: sending,
+              stalled: stalled,
               onCancel: _cancel,
             )
           : SosView(

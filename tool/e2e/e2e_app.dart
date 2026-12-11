@@ -323,9 +323,10 @@ class _E2EAppState extends State<_E2EApp> {
 
       await step('10. SOS reaches B; watcher can only resolve; owner cancels', () async {
         await signInAs(_emailA, name: 'Ana Owner');
-        final reached = await _repo.alerts.fireSos(location: const ScLocation(lat: 40.6, lng: -73.9, label: 'Home'));
-        expect(reached, 1, 'users reached');
+        await _repo.alerts.fireAlert(
+            type: 'sos', location: const ScLocation(lat: 40.6, lng: -73.9, label: 'Home'));
         final open = await waitFor(_repo.alerts.myOpenSosStream(), (l) => l.isNotEmpty, 'own open SOS');
+        expect(open.single.watcherCount, 1, 'users reached');
         expect(open.single.type, 'sos', 'open type');
         await signInAs(_emailB, name: 'Bia Watcher');
         final incoming = await waitFor(_repo.alerts.incomingAlertsStream(), (l) => l.any((a) => a.type == 'sos'), 'SOS at watcher');
