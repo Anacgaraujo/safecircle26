@@ -2308,4 +2308,21 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get alertNotDeliveredYet =>
       'अभी तक नहीं भेजा गया: कोई कनेक्शन नहीं है। ऑनलाइन होते ही यह चला जाएगा। अभी अपने आपातकालीन संपर्कों को मैसेज करें।';
+
+  @override
+  String get sosButtonLabel => 'SOS अलर्ट भेजें';
+
+  @override
+  String get sosButtonHint =>
+      'अपनी लोकेशन के साथ आपातकालीन अलर्ट भेजने के लिए दो बार टैप करें। आपसे पुष्टि मांगी जाएगी।';
+
+  @override
+  String get sosConfirmTitle => 'अभी SOS भेजें?';
+
+  @override
+  String get sosConfirmBody =>
+      'इससे आपके सर्कल और आपातकालीन संपर्कों को आपकी लोकेशन के साथ अलर्ट जाएगा।';
+
+  @override
+  String get sosConfirmSend => 'SOS भेजें';
 }

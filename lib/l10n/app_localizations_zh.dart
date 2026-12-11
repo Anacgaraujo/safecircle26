@@ -2189,4 +2189,19 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get alertNotDeliveredYet => '尚未发送：没有网络连接。恢复联网后会立即发出。现在就给你的紧急联系人发短信。';
+
+  @override
+  String get sosButtonLabel => '发送 SOS 警报';
+
+  @override
+  String get sosButtonHint => '双击即可发送带有你位置的紧急警报，系统会请你确认。';
+
+  @override
+  String get sosConfirmTitle => '现在发送 SOS 吗？';
+
+  @override
+  String get sosConfirmBody => '这会把你的位置发送给你的圈子和紧急联系人。';
+
+  @override
+  String get sosConfirmSend => '发送 SOS';
 }

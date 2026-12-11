@@ -183,6 +183,78 @@ void main() {
       expect(find.text("Cancel alert — I'm safe"), findsOneWidget);
     });
 
+    testWidgets('H5: screen readers get a labelled SOS button that confirms, then sends',
+        (tester) async {
+      final semantics = tester.ensureSemantics();
+      final db = FakeFirebaseFirestore();
+      Session.instance.setProfile(uid: 'ana', name: 'Ana Ribeiro', email: 'ana@example.com');
+      final sos = SosService(
+        AlertRepository(db,
+            contacts: ContactsRepository(db, currentUid: () => 'ana'), currentUid: () => 'ana'),
+        locate: () async => null,
+      );
+      await tester.pumpWidget(ProviderScope(
+        overrides: [
+          myOpenSosProvider.overrideWith((ref) => Stream.value(const <SafetyAlert>[])),
+          contactsProvider.overrideWith((ref) => Stream.value([Person(name: 'Carlos Lima')])),
+          sosServiceProvider.overrideWithValue(sos),
+        ],
+        child: const MaterialApp(home: Scaffold(body: EmergencyScreen())),
+      ));
+      await tester.pump();
+
+      final button = find.byKey(const ValueKey('sosButton'));
+      expect(
+          tester.getSemantics(button),
+          matchesSemantics(
+            label: 'Send SOS alert',
+            hint: "Double-tap to send an emergency alert with your location. You'll be asked to confirm.",
+            isButton: true,
+            hasEnabledState: true,
+            isEnabled: true,
+            hasTapAction: true,
+          ));
+
+      // A screen reader's double-tap is one tap action: it can't hold.
+      tester.semantics.tap(find.semantics.byLabel('Send SOS alert'));
+      await tester.pumpAndSettle();
+      expect(find.text('Send SOS now?'), findsOneWidget);
+      expect(await db.collection('alerts').get().then((q) => q.size), 0, reason: 'not before confirming');
+
+      await tester.tap(find.byKey(const ValueKey('confirmSos')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(await db.collection('alerts').get().then((q) => q.size), 1);
+      await tester.pump(const Duration(seconds: 6));
+      semantics.dispose();
+    });
+
+    testWidgets('H5: cancelling the confirmation sends nothing', (tester) async {
+      final db = FakeFirebaseFirestore();
+      final sos = SosService(
+        AlertRepository(db,
+            contacts: ContactsRepository(db, currentUid: () => 'ana'), currentUid: () => 'ana'),
+        locate: () async => null,
+      );
+      final semantics = tester.ensureSemantics();
+      await tester.pumpWidget(ProviderScope(
+        overrides: [
+          myOpenSosProvider.overrideWith((ref) => Stream.value(const <SafetyAlert>[])),
+          contactsProvider.overrideWith((ref) => Stream.value([Person(name: 'Carlos Lima')])),
+          sosServiceProvider.overrideWithValue(sos),
+        ],
+        child: const MaterialApp(home: Scaffold(body: EmergencyScreen())),
+      ));
+      await tester.pump();
+      tester.semantics.tap(find.semantics.byLabel('Send SOS alert'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(await db.collection('alerts').get().then((q) => q.size), 0);
+      expect(find.text('Emergency SOS'), findsOneWidget);
+      semantics.dispose();
+    });
+
     Widget sentView({required bool sending, required bool stalled}) => ProviderScope(
           overrides: [contactsProvider.overrideWith((ref) => Stream.value([Person(name: 'Carlos Lima')]))],
           child: MaterialApp(

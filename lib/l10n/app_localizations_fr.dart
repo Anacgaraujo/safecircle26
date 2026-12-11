@@ -2329,4 +2329,21 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get alertNotDeliveredYet =>
       'Pas encore envoyée : pas de connexion. Elle partira dès que vous serez de nouveau en ligne. Envoyez un SMS à vos contacts d\'urgence maintenant.';
+
+  @override
+  String get sosButtonLabel => 'Envoyer une alerte SOS';
+
+  @override
+  String get sosButtonHint =>
+      'Touchez deux fois pour envoyer une alerte d\'urgence avec votre position. Une confirmation vous sera demandée.';
+
+  @override
+  String get sosConfirmTitle => 'Envoyer le SOS maintenant ?';
+
+  @override
+  String get sosConfirmBody =>
+      'Vos cercles et vos contacts d\'urgence recevront une alerte avec votre position.';
+
+  @override
+  String get sosConfirmSend => 'Envoyer le SOS';
 }

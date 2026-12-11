@@ -3826,6 +3826,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not sent yet: no connection. It will go out as soon as you\'re back online. Text your emergency contacts now.'**
   String get alertNotDeliveredYet;
+
+  /// No description provided for @sosButtonLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Send SOS alert'**
+  String get sosButtonLabel;
+
+  /// No description provided for @sosButtonHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Double-tap to send an emergency alert with your location. You\'ll be asked to confirm.'**
+  String get sosButtonHint;
+
+  /// No description provided for @sosConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Send SOS now?'**
+  String get sosConfirmTitle;
+
+  /// No description provided for @sosConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This alerts your circles and emergency contacts with your location.'**
+  String get sosConfirmBody;
+
+  /// No description provided for @sosConfirmSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send SOS'**
+  String get sosConfirmSend;
 }
 
 class _AppLocalizationsDelegate

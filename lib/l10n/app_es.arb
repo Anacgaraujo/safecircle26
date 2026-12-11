@@ -619,5 +619,10 @@
   "circleSharingResumed": "Ubicación activada para {circle}.",
   "couldNotChangeSharing": "No se pudo cambiar. Revisa tu conexión e inténtalo de nuevo.",
   "sendingAlert": "Enviando alerta…",
-  "alertNotDeliveredYet": "Aún no se envió: no hay conexión. Saldrá en cuanto vuelvas a estar en línea. Escribe ahora a tus contactos de emergencia."
+  "alertNotDeliveredYet": "Aún no se envió: no hay conexión. Saldrá en cuanto vuelvas a estar en línea. Escribe ahora a tus contactos de emergencia.",
+  "sosButtonLabel": "Enviar alerta SOS",
+  "sosButtonHint": "Toca dos veces para enviar una alerta de emergencia con tu ubicación. Se te pedirá que confirmes.",
+  "sosConfirmTitle": "¿Enviar SOS ahora?",
+  "sosConfirmBody": "Esto alerta a tus círculos y contactos de emergencia con tu ubicación.",
+  "sosConfirmSend": "Enviar SOS"
 }

@@ -1459,5 +1459,10 @@
   },
   "couldNotChangeSharing": "Couldn't change sharing. Check your connection and try again.",
   "sendingAlert": "Sending alert…",
-  "alertNotDeliveredYet": "Not sent yet: no connection. It will go out as soon as you're back online. Text your emergency contacts now."
+  "alertNotDeliveredYet": "Not sent yet: no connection. It will go out as soon as you're back online. Text your emergency contacts now.",
+  "sosButtonLabel": "Send SOS alert",
+  "sosButtonHint": "Double-tap to send an emergency alert with your location. You'll be asked to confirm.",
+  "sosConfirmTitle": "Send SOS now?",
+  "sosConfirmBody": "This alerts your circles and emergency contacts with your location.",
+  "sosConfirmSend": "Send SOS"
 }
