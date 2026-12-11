@@ -33,10 +33,12 @@ class UserRepository extends FirestoreRepository {
     required String email,
     String phone = '',
   }) async {
+    // Email and phone lookups are written by the server (lookups/{hash}),
+    // never on this public doc.
     await _user(uid).set({
       if (name != null) 'name': name,
-      'emailHash': emailHash(email),
-      if (phone.isNotEmpty) 'phoneHash': phoneHash(phone),
+      'emailHash': FieldValue.delete(),
+      'phoneHash': FieldValue.delete(),
       'lookupV': kLookupVersion,
       'email': FieldValue.delete(),
       'phone': FieldValue.delete(),
@@ -58,8 +60,6 @@ class UserRepository extends FirestoreRepository {
   Future<void> updateUserProfile({String? name, String? phone, String? photoPath}) async {
     await _user(uid).set({
       if (name != null) 'name': name,
-      if (phone != null) 'phoneHash': phone.isEmpty ? FieldValue.delete() : phoneHash(phone),
-      if (phone != null) 'lookupV': kLookupVersion,
       if (photoPath != null) 'photoPath': photoPath,
     }, SetOptions(merge: true));
     if (phone != null) {
@@ -95,12 +95,20 @@ class UserRepository extends FirestoreRepository {
     return (safety, panic);
   }
 
+  DocumentReference<Map<String, dynamic>> get _settings =>
+      _user(uid).collection('private').doc('settings');
+
+  /// Settings are private: they used to sit on the public users/{uid} doc.
   Future<void> saveSetting(String key, bool value) =>
-      _user(uid).set({'settings': {key: value}}, SetOptions(merge: true));
+      _settings.set({key: value}, SetOptions(merge: true));
 
   Future<Map<String, bool>> getSettings() async {
-    final snap = await readWithCacheFallback(_user(uid));
-    final raw = (snap.data()?['settings'] ?? {}) as Map<String, dynamic>;
+    var raw = (await readWithCacheFallback(_settings)).data();
+    if (raw == null || raw.isEmpty) {
+      // Not moved yet (the server moves them): read the old place.
+      final legacy = (await readWithCacheFallback(_user(uid))).data()?['settings'];
+      raw = legacy is Map ? legacy.cast<String, dynamic>() : const {};
+    }
     return {
       'checkinReminder': (raw['checkinReminder'] ?? true) as bool,
       'circleAlerts': (raw['circleAlerts'] ?? true) as bool,
@@ -120,6 +128,7 @@ class UserRepository extends FirestoreRepository {
     await _secrets.delete();
     await _user(uid).collection('private').doc('push').delete();
     await _user(uid).collection('private').doc('sharing').delete();
+    await _settings.delete();
     await _profile.delete();
     final joined = await db.collection('circles').where('memberIds', arrayContains: uid).get();
     for (final d in joined.docs) {

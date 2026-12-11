@@ -11,8 +11,10 @@ service cloud.firestore {
       return request.auth.uid;
     }
 
+    // Anyone signed in can open one account by its uid (circle members see
+    // each other's name and photo), but nobody can list the collection.
     match /users/{userId} {
-      allow read: if signedIn();
+      allow get: if signedIn();
       allow create, update, delete: if signedIn() && uid() == userId;
 
       match /private/{doc} {
@@ -22,6 +24,15 @@ service cloud.firestore {
       match /contacts/{contactId} {
         allow read, write: if signedIn() && uid() == userId;
       }
+    }
+
+    // lookups/{hash} = { uid }: who owns an email or phone hash, written only
+    // by the syncLookups function. The app fetches one exact hash at a time
+    // (to invite someone, or find which emergency contacts have an account)
+    // and can't list them, so no one can collect everyone's hashes and
+    // recover their numbers.
+    match /lookups/{hash} {
+      allow get: if signedIn();
     }
 
     // Circle membership decides who sees a person's live location (the app

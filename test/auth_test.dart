@@ -56,7 +56,6 @@ void main() {
     test('an account with PINs opens the app with its profile and settings', () async {
       await db.collection('users').doc('ana').set({
         'name': 'Ana Ribeiro',
-        'emailHash': emailHash('ana@example.com'),
         'lookupV': kLookupVersion,
         'settings': {'circleAlerts': false, 'mapHome': false},
       });
@@ -91,7 +90,7 @@ void main() {
 
       await pumpEventQueue();
       final doc = (await db.doc('users/ana').get()).data()!;
-      expect(doc['emailHash'], emailHash('ana@example.com'));
+      expect(doc.containsKey('emailHash'), isFalse);
       expect(doc['lookupV'], kLookupVersion);
       expect((await db.doc('users/ana/private/profile').get())['email'], 'ana@example.com');
     });
@@ -111,7 +110,24 @@ void main() {
       expect(doc.containsKey('email'), isFalse);
       expect(doc.containsKey('phone'), isFalse);
       expect(doc['name'], 'Ana Ribeiro');
-      expect(doc['phoneHash'], phoneHash('+1 (718) 555-0142'));
+      expect(doc.containsKey('phoneHash'), isFalse);
+      expect((await db.doc('users/ana/private/profile').get())['phone'], '+1 (718) 555-0142');
+    });
+
+    test('H2: hashes left on the public doc by an older build are removed', () async {
+      await db.collection('users').doc('ana').set({
+        'name': 'Ana Ribeiro',
+        'emailHash': emailHash('ana@example.com'),
+        'phoneHash': phoneHash('+1 (718) 555-0142'),
+        'lookupV': 2,
+      });
+
+      await loader().load(ana);
+      await pumpEventQueue();
+      final doc = (await db.doc('users/ana').get()).data()!;
+      expect(doc.containsKey('emailHash'), isFalse);
+      expect(doc.containsKey('phoneHash'), isFalse);
+      expect(doc['name'], 'Ana Ribeiro');
     });
   });
 

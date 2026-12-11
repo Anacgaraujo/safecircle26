@@ -79,14 +79,10 @@ class CircleRepository extends FirestoreRepository {
       });
 
   Future<(String uid, String name)?> findUserByEmail(String email) async {
-    final q = await db
-        .collection('users')
-        .where('emailHash', isEqualTo: emailHash(email))
-        .limit(1)
-        .get();
-    if (q.docs.isEmpty) return null;
-    final doc = q.docs.first;
-    return (doc.id, (doc.data()['name'] ?? '') as String);
+    final found = await lookupUid(db, emailHash(email));
+    if (found == null) return null;
+    final doc = await db.collection('users').doc(found).get();
+    return (found, (doc.data()?['name'] ?? '') as String);
   }
 
   Future<void> removeMember(Circle c, Person member) async {

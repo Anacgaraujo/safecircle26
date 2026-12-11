@@ -14,7 +14,8 @@
         "*.local",
         "test",
         "rules_test",
-        "emulator_test"
+        "emulator_test",
+        "scripts"
       ]
     }
   ],

@@ -124,7 +124,8 @@ void main() {
     test('notification toggles apply here and follow me across devices', () async {
       await service().setNotificationSetting('circleAlerts', false);
       expect(applied, {'circleAlerts': false});
-      expect((await db.doc('users/ana').get())['settings'], {'circleAlerts': false});
+      expect((await db.doc('users/ana/private/settings').get()).data(), {'circleAlerts': false});
+      expect((await db.doc('users/ana').get()).data()?['settings'], isNull);
     });
 
     test('deleting the account signs out even when auth asks for a recent login', () async {

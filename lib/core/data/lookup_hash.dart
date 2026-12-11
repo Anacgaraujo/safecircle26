@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:crypto/crypto.dart';
 
 import 'package:safecircle/core/utils/phone.dart';
@@ -12,4 +13,13 @@ String emailHash(String email) => lookupHash(email.trim().toLowerCase());
 
 String phoneHash(String rawPhone) => lookupHash(phoneE164FromDisplay(rawPhone));
 
-const kLookupVersion = 2;
+/// 3: hashes moved from users/{uid} to server-written lookups/{hash}.
+const kLookupVersion = 3;
+
+/// The account that owns an email or phone hash, from lookups/{hash}, which
+/// only the server writes. Null when there is none.
+Future<String?> lookupUid(FirebaseFirestore db, String hash) async {
+  final doc = await db.collection('lookups').doc(hash).get();
+  final uid = doc.data()?['uid'];
+  return uid is String && uid.isNotEmpty ? uid : null;
+}

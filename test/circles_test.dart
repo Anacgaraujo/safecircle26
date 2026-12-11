@@ -19,8 +19,10 @@ void main() {
   CircleRepository circles() => CircleRepository(db, currentUid: () => me);
   CircleService service() => CircleService(circles());
 
-  Future<void> registerUser(String uid, String name, String email) =>
-      db.collection('users').doc(uid).set({'name': name, 'emailHash': emailHash(email)});
+  Future<void> registerUser(String uid, String name, String email) async {
+    await db.collection('users').doc(uid).set({'name': name});
+    await db.collection('lookups').doc(emailHash(email)).set({'uid': uid});
+  }
 
   Future<List<Map<String, dynamic>>> invites() async =>
       (await db.collection('invites').get()).docs.map((d) => d.data()).toList();
