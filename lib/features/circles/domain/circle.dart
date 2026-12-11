@@ -70,7 +70,7 @@ List<String> sharingViewers(Iterable<Circle> circles, Set<String> paused, String
 }
 
 class Circle {
-  Circle({this.id, required this.name, List<Person>? members, this.ownerId, this.ownerName, List<String>? memberIds})
+  Circle({this.id, required this.name, List<Person>? members, this.ownerId, this.ownerName, this.ownerPhone, List<String>? memberIds})
       : members = members ?? [],
         memberIds = memberIds ?? [];
 
@@ -80,6 +80,11 @@ class Circle {
   String? ownerId;
   String? ownerName;
 
+  /// The owner's phone, as they entered it on their profile. The circle
+  /// keeps it so its members can text the owner; their own numbers are
+  /// already in [members].
+  String? ownerPhone;
+
   final List<String> memberIds;
 
   List<Person> peopleSeenBy(String me, {String myEmail = ''}) {
@@ -88,9 +93,17 @@ class Circle {
     bool isMe(Person p) =>
         p.uid == me || (email.isNotEmpty && p.email?.toLowerCase() == email);
     return [
-      Person(name: ownerName ?? appL10n.circleOwner, uid: ownerId),
+      _owner(),
       ...members.where((p) => !isMe(p)),
     ];
+  }
+
+  Person _owner() {
+    final phone = ownerPhone ?? '';
+    if (phone.isEmpty) return Person(name: ownerName ?? appL10n.circleOwner, uid: ownerId);
+    final (country, digits) = parsePhone(phone);
+    return Person(
+        name: ownerName ?? appL10n.circleOwner, uid: ownerId, countryCode: country, digits: digits);
   }
 
   (String emoji, String text) get parts {
@@ -107,6 +120,7 @@ class Circle {
         'name': name,
         'ownerId': ownerId,
         'ownerName': ownerName,
+        if ((ownerPhone ?? '').isNotEmpty) 'ownerPhone': ownerPhone,
         'members': members.map((p) => p.toMap()).toList(),
         'memberIds': memberIds,
       };
@@ -116,6 +130,7 @@ class Circle {
         name: (m['name'] ?? '') as String,
         ownerId: m['ownerId'] as String?,
         ownerName: m['ownerName'] as String?,
+        ownerPhone: m['ownerPhone'] as String?,
         members: _dedupe(((m['members'] ?? []) as List)
             .map((e) => Person.fromMap(Map<String, dynamic>.from(e as Map)))
             .toList()),
@@ -135,4 +150,38 @@ class Circle {
     }
     return out;
   }
+}
+
+/// Everyone in [circle] but [me], as [me] sees them, for texting the
+/// circle. The circle doesn't store its owner's number, so anyone without
+/// one here takes the number they have in another of [all] circles. A
+/// person whose number is [myPhone] is left out too.
+List<Person> othersInCircle(Circle circle, List<Circle> all,
+    {required String me, String myEmail = '', String myPhone = ''}) {
+  final email = myEmail.toLowerCase();
+  final mine = myPhone.replaceAll(RegExp(r'\D'), '');
+  bool isMyNumber(Person p) =>
+      mine.isNotEmpty &&
+      p.digits.isNotEmpty &&
+      p.fullPhone.replaceAll(RegExp(r'\D'), '') == mine;
+  Person withNumber(Person p) {
+    if (p.digits.isNotEmpty || p.uid == null) return p;
+    for (final c in all) {
+      for (final m in c.members) {
+        if (m.uid == p.uid && m.digits.isNotEmpty) {
+          return Person(
+              name: p.name, uid: p.uid, image: p.image ?? m.image,
+              countryCode: m.countryCode, digits: m.digits);
+        }
+      }
+    }
+    return p;
+  }
+
+  return circle
+      .peopleSeenBy(me, myEmail: myEmail)
+      .where((p) => p.uid != me && (email.isEmpty || p.email?.toLowerCase() != email))
+      .map(withNumber)
+      .where((p) => !isMyNumber(p))
+      .toList();
 }

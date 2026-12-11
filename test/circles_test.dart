@@ -249,4 +249,52 @@ void main() {
       expect(find.text('Add at least 2 emergency contacts to start a journey.'), findsOneWidget);
     });
   });
+
+  group('owner phone on circles', () {
+    test('a new circle carries its owner\'s phone', () async {
+      Session.instance.setProfile(
+          uid: 'ana', name: 'Ana Ribeiro', email: 'ana@example.com', phone: '+1 215-555-0100');
+      final id = await circles().createCircle(Circle(name: 'Family'));
+      final data = (await db.collection('circles').doc(id).get()).data()!;
+      expect(data['ownerPhone'], '+1 215-555-0100');
+    });
+
+    test('members see the owner with their number', () {
+      final c = Circle.fromMap({
+        'name': 'Family',
+        'ownerId': 'zach',
+        'ownerName': 'Zach',
+        'ownerPhone': '+1 215-555-0199',
+        'members': [
+          {'name': 'Ana', 'uid': 'ana'}
+        ],
+        'memberIds': ['zach', 'ana'],
+      });
+      final others = othersInCircle(c, [c], me: 'ana');
+      expect(others.single.uid, 'zach');
+      expect(others.single.digits, '2155550199');
+    });
+
+    test('the sync puts my number on circles I own only, and keeps it on a failed load', () async {
+      final repo = circles();
+      final mine = await db.collection('circles').add(
+          {'name': 'Mine', 'ownerId': 'ana', 'memberIds': ['ana'], 'members': []});
+      final theirs = await db.collection('circles').add(
+          {'name': 'Theirs', 'ownerId': 'zach', 'memberIds': ['zach', 'ana'], 'members': []});
+      Future<List<Circle>> load() async => (await db.collection('circles').get())
+          .docs
+          .map((d) => Circle.fromMap(d.data(), id: d.id))
+          .toList();
+
+      Session.instance.setProfile(
+          uid: 'ana', name: 'Ana', email: 'ana@example.com', phone: '+1 215-555-0100');
+      await repo.syncOwnerPhone(await load());
+      expect((await mine.get()).data()!['ownerPhone'], '+1 215-555-0100');
+      expect((await theirs.get()).data()!.containsKey('ownerPhone'), isFalse);
+
+      Session.instance.setProfile(uid: 'ana', name: 'Ana', email: 'ana@example.com');
+      await repo.syncOwnerPhone(await load());
+      expect((await mine.get()).data()!['ownerPhone'], '+1 215-555-0100');
+    });
+  });
 }

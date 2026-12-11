@@ -1,5 +1,5 @@
 // Push notifications (Firebase Cloud Messaging) for SOS, panic, missed
-// check-ins, all-clears and circle invitations, so they reach people even
+// check-ins, all-clears, journey starts and circle invitations, so they reach people even
 // when the app is closed. Device tokens live in users/{uid}/private/push
 // (`tokens`), saved by lib/core/notifications/push_service.dart.
 const { onDocumentCreated, onDocumentUpdated } = require('firebase-functions/v2/firestore');
@@ -7,7 +7,7 @@ const logger = require('firebase-functions/logger');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 const { getMessaging } = require('firebase-admin/messaging');
 
-const { alertPush, allClearPush, invitePush, placePush, DEAD_TOKEN_ERRORS } = require('./push_messages');
+const { alertPush, allClearPush, invitePush, placePush, journeyStartPush, journeyAudience, DEAD_TOKEN_ERRORS } = require('./push_messages');
 const { contactUids, trustedWatchers } = require('./connections');
 const { refreshPlaceViewers, sameIds } = require('./places');
 
@@ -146,6 +146,23 @@ exports.pushPlaceEvent = onDocumentCreated({ document: 'activity/{eventId}', ...
   }
   const viewers = audience.filter((id) => mates.has(id));
   await pushTo(db, viewers, message, { kind: 'place' }, { eventId, type: activity.type });
+});
+
+/** Someone started a journey: tell the circle they shared it with. */
+exports.pushJourneyStart = onDocumentCreated({ document: 'journeys/{journeyId}', ...options }, async (event) => {
+  const journey = event.data && event.data.data();
+  const message = journeyStartPush(journey);
+  if (!message || !journey.ownerId || !journey.circleId) return;
+  const db = getFirestore();
+  const circle = await db.doc(`circles/${journey.circleId}`).get();
+  const watchers = journeyAudience(journey, circle.exists ? circle.data() : null);
+  if (!watchers.length) {
+    logger.info('Journey start: nobody to push', { journeyId: event.params.journeyId });
+    return;
+  }
+  const { journeyId } = event.params;
+  if (!(await claim(db, `journey_${journeyId}`))) return;
+  await pushTo(db, watchers, message, { kind: 'friendJourney', journeyId }, { journeyId });
 });
 
 /** A SafeCircle user was invited to a circle. */

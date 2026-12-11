@@ -65,6 +65,14 @@ class UserRepository extends FirestoreRepository {
     if (phone != null) {
       await _profile.set({'phone': phone}, SetOptions(merge: true));
     }
+    // My circles show my number to their members; take it off when I
+    // remove it. (A new number reaches them through the circle sync.)
+    if (phone != null && phone.isEmpty) {
+      final owned = await db.collection('circles').where('ownerId', isEqualTo: uid).get();
+      for (final d in owned.docs) {
+        await d.reference.update({'ownerPhone': FieldValue.delete()});
+      }
+    }
   }
 
   Future<void> savePins({String? safety, String? panic}) async {

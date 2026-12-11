@@ -87,6 +87,13 @@ void main() {
       expect(session.userName, 'Ana R.', reason: 'an empty name keeps the current one');
     });
 
+    test('removing my phone takes it off the circles I own', () async {
+      final mine = await db.collection('circles').add(
+          {'name': 'Mine', 'ownerId': 'ana', 'ownerPhone': '+1 (212) 555-0000', 'memberIds': ['ana']});
+      await service().updateProfile(name: 'Ana', phone: '');
+      expect((await mine.get()).data()!.containsKey('ownerPhone'), isFalse);
+    });
+
     test('a new photo is remembered', () async {
       await service().updatePhoto('/photos/me.jpg');
       expect(session.userPhoto, '/photos/me.jpg');
