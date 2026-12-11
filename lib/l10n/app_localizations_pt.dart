@@ -2332,4 +2332,21 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get alertNotDeliveredYet =>
       'Ainda não enviado: sem conexão. Ele sai assim que você voltar a ficar online. Mande uma mensagem aos seus contatos de emergência agora.';
+
+  @override
+  String get sosButtonLabel => 'Enviar alerta SOS';
+
+  @override
+  String get sosButtonHint =>
+      'Toque duas vezes para enviar um alerta de emergência com sua localização. Você vai precisar confirmar.';
+
+  @override
+  String get sosConfirmTitle => 'Enviar SOS agora?';
+
+  @override
+  String get sosConfirmBody =>
+      'Isso alerta seus círculos e contatos de emergência com sua localização.';
+
+  @override
+  String get sosConfirmSend => 'Enviar SOS';
 }

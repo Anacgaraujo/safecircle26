@@ -13,10 +13,18 @@ import 'package:safecircle/features/contacts/presentation/contacts_screen.dart';
 import 'package:safecircle/l10n/l10n.dart';
 
 class SosView extends ConsumerWidget {
-  const SosView({super.key, required this.hold, required this.onHoldStart, required this.onHoldEnd});
+  const SosView(
+      {super.key,
+      required this.hold,
+      required this.onHoldStart,
+      required this.onHoldEnd,
+      required this.onActivate});
   final AnimationController hold;
   final VoidCallback onHoldStart;
   final VoidCallback onHoldEnd;
+  // Screen readers (VoiceOver, TalkBack) and switch access: they activate
+  // with one action and can't hold, so this asks to confirm and sends.
+  final VoidCallback onActivate;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -77,6 +85,7 @@ class SosView extends ConsumerWidget {
                           enabled: enabled,
                           onHoldStart: onHoldStart,
                           onHoldEnd: onHoldEnd,
+                          onActivate: onActivate,
                         ),
                         const SizedBox(height: 12),
                         SizedBox(
@@ -155,11 +164,13 @@ class _SosButton extends StatelessWidget {
     required this.enabled,
     required this.onHoldStart,
     required this.onHoldEnd,
+    required this.onActivate,
   });
   final AnimationController hold;
   final bool enabled;
   final VoidCallback onHoldStart;
   final VoidCallback onHoldEnd;
+  final VoidCallback onActivate;
 
   @override
   Widget build(BuildContext context) {
@@ -185,48 +196,64 @@ class _SosButton extends StatelessWidget {
                 size: const Size(264, 264),
                 painter: _RingPainter(progress: p),
               ),
-              GestureDetector(
-                onTapDown: (_) {
+              Semantics(
+                key: const ValueKey('sosButton'),
+                container: true,
+                button: true,
+                enabled: enabled,
+                label: context.l10n.sosButtonLabel,
+                hint: enabled ? context.l10n.sosButtonHint : context.l10n.addContactBeforeAlert,
+                excludeSemantics: true,
+                onTap: () {
                   if (!enabled) {
                     showScToast(context, context.l10n.addContactBeforeAlert);
                     return;
                   }
-                  onHoldStart();
+                  onActivate();
                 },
-                onTapUp: (_) => onHoldEnd(),
-                onTapCancel: onHoldEnd,
-                child: AnimatedScale(
-                  scale: p > 0 ? .96 : 1,
-                  duration: ScMotion.fast,
-                  child: Opacity(
-                    opacity: enabled ? 1 : .5,
-                    child: Container(
-                      width: 212,
-                      height: 212,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: const RadialGradient(
-                          center: Alignment(0, -.32),
-                          colors: [Color(0xFFFF3D6E), Color(0xFFEF2B57), Color(0xFFD61F46)],
-                          stops: [0, .46, 1],
+                child: GestureDetector(
+                  onTapDown: (_) {
+                    if (!enabled) {
+                      showScToast(context, context.l10n.addContactBeforeAlert);
+                      return;
+                    }
+                    onHoldStart();
+                  },
+                  onTapUp: (_) => onHoldEnd(),
+                  onTapCancel: onHoldEnd,
+                  child: AnimatedScale(
+                    scale: p > 0 ? .96 : 1,
+                    duration: ScMotion.fast,
+                    child: Opacity(
+                      opacity: enabled ? 1 : .5,
+                      child: Container(
+                        width: 212,
+                        height: 212,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: const RadialGradient(
+                            center: Alignment(0, -.32),
+                            colors: [Color(0xFFFF3D6E), Color(0xFFEF2B57), Color(0xFFD61F46)],
+                            stops: [0, .46, 1],
+                          ),
+                          boxShadow: [
+                            BoxShadow(color: ScColors.red500.withValues(alpha: .10), spreadRadius: 12),
+                            BoxShadow(
+                                color: const Color(0xFFD61F46).withValues(alpha: .55),
+                                offset: const Offset(0, 22),
+                                blurRadius: 42,
+                                spreadRadius: -10),
+                          ],
                         ),
-                        boxShadow: [
-                          BoxShadow(color: ScColors.red500.withValues(alpha: .10), spreadRadius: 12),
-                          BoxShadow(
-                              color: const Color(0xFFD61F46).withValues(alpha: .55),
-                              offset: const Offset(0, 22),
-                              blurRadius: 42,
-                              spreadRadius: -10),
-                        ],
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text('SOS', style: ScText.mono(size: 46, weight: FontWeight.w700, color: Colors.white, spacing: 2.7)),
-                          const SizedBox(height: 6),
-                          Text(caption.toUpperCase(),
-                              style: ScText.sans(size: 13, weight: FontWeight.w800, color: Colors.white.withValues(alpha: .95), spacing: 2)),
-                        ],
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text('SOS', style: ScText.mono(size: 46, weight: FontWeight.w700, color: Colors.white, spacing: 2.7)),
+                            const SizedBox(height: 6),
+                            Text(caption.toUpperCase(),
+                                style: ScText.sans(size: 13, weight: FontWeight.w800, color: Colors.white.withValues(alpha: .95), spacing: 2)),
+                          ],
+                        ),
                       ),
                     ),
                   ),

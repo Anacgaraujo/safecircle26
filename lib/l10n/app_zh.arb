@@ -622,5 +622,10 @@
   "deletingAccount": "正在删除你的账号…",
   "couldNotDeleteAccount": "未能完成账号删除。你仍处于登录状态，请检查网络连接后重试。",
   "sendingAlert": "正在发送警报…",
-  "alertNotDeliveredYet": "尚未发送：没有网络连接。恢复联网后会立即发出。现在就给你的紧急联系人发短信。"
+  "alertNotDeliveredYet": "尚未发送：没有网络连接。恢复联网后会立即发出。现在就给你的紧急联系人发短信。",
+  "sosButtonLabel": "发送 SOS 警报",
+  "sosButtonHint": "双击即可发送带有你位置的紧急警报，系统会请你确认。",
+  "sosConfirmTitle": "现在发送 SOS 吗？",
+  "sosConfirmBody": "这会把你的位置发送给你的圈子和紧急联系人。",
+  "sosConfirmSend": "发送 SOS"
 }

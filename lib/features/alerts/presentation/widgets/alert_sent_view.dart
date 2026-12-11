@@ -71,9 +71,13 @@ class AlertSentView extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 16),
+              // Read out when it changes, so a screen reader user hears that
+              // the alert is sending, then sent.
               Center(
-                  child: Text(sending ? context.l10n.sendingAlert : context.l10n.alertSent,
-                      style: ScText.title())),
+                  child: Semantics(
+                      liveRegion: true,
+                      child: Text(sending ? context.l10n.sendingAlert : context.l10n.alertSent,
+                          style: ScText.title()))),
               const SizedBox(height: 8),
               Center(
                 child: Row(
@@ -89,22 +93,26 @@ class AlertSentView extends ConsumerWidget {
                 const SizedBox(height: 18),
                 Container(
                   key: const ValueKey('alertNotDelivered'),
+                  // Read out as soon as it appears.
                   padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
                   decoration: BoxDecoration(
                     color: ScColors.red50,
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(color: ScColors.red100),
                   ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Icon(FeatherIcons.wifiOff, size: 18, color: ScColors.red500),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(context.l10n.alertNotDeliveredYet,
-                            style: ScText.sans(size: 13.5, weight: FontWeight.w600, color: ScColors.red500, height: 19)),
-                      ),
-                    ],
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(FeatherIcons.wifiOff, size: 18, color: ScColors.red500),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(context.l10n.alertNotDeliveredYet,
+                              style: ScText.sans(size: 13.5, weight: FontWeight.w600, color: ScColors.red500, height: 19)),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ],

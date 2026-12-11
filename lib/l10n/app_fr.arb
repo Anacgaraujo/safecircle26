@@ -622,5 +622,10 @@
   "deletingAccount": "Suppression de votre compte…",
   "couldNotDeleteAccount": "La suppression de votre compte n'a pas pu aboutir. Vous êtes toujours connecté : vérifiez votre connexion et réessayez.",
   "sendingAlert": "Envoi de l'alerte…",
-  "alertNotDeliveredYet": "Pas encore envoyée : pas de connexion. Elle partira dès que vous serez de nouveau en ligne. Envoyez un SMS à vos contacts d'urgence maintenant."
+  "alertNotDeliveredYet": "Pas encore envoyée : pas de connexion. Elle partira dès que vous serez de nouveau en ligne. Envoyez un SMS à vos contacts d'urgence maintenant.",
+  "sosButtonLabel": "Envoyer une alerte SOS",
+  "sosButtonHint": "Touchez deux fois pour envoyer une alerte d'urgence avec votre position. Une confirmation vous sera demandée.",
+  "sosConfirmTitle": "Envoyer le SOS maintenant ?",
+  "sosConfirmBody": "Vos cercles et vos contacts d'urgence recevront une alerte avec votre position.",
+  "sosConfirmSend": "Envoyer le SOS"
 }

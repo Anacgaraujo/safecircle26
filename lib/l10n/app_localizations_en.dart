@@ -2305,4 +2305,21 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get alertNotDeliveredYet =>
       'Not sent yet: no connection. It will go out as soon as you\'re back online. Text your emergency contacts now.';
+
+  @override
+  String get sosButtonLabel => 'Send SOS alert';
+
+  @override
+  String get sosButtonHint =>
+      'Double-tap to send an emergency alert with your location. You\'ll be asked to confirm.';
+
+  @override
+  String get sosConfirmTitle => 'Send SOS now?';
+
+  @override
+  String get sosConfirmBody =>
+      'This alerts your circles and emergency contacts with your location.';
+
+  @override
+  String get sosConfirmSend => 'Send SOS';
 }

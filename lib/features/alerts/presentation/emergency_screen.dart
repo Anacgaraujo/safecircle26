@@ -85,6 +85,32 @@ class _EmergencyScreenState extends ConsumerState<EmergencyScreen>
     if (_hold.status != AnimationStatus.completed) _hold.value = 0;
   }
 
+  /// For screen readers and switch access, which can't press and hold: one
+  /// activation opens a confirmation, so an accidental one doesn't send.
+  Future<void> _confirmAndFire() async {
+    final l = context.l10n;
+    final send = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l.sosConfirmTitle),
+        content: Text(l.sosConfirmBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l.cancel),
+          ),
+          FilledButton(
+            key: const ValueKey('confirmSos'),
+            style: FilledButton.styleFrom(backgroundColor: ScColors.red500),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l.sosConfirmSend),
+          ),
+        ],
+      ),
+    );
+    if (send == true && mounted && !sent) await _fire();
+  }
+
   /// Writes the SOS at once and shows "Sending…" until the server has it.
   /// If that takes more than a few seconds (offline), says so and points to
   /// texting the emergency contacts from the phone; the alert still goes
@@ -145,6 +171,7 @@ class _EmergencyScreenState extends ConsumerState<EmergencyScreen>
               hold: _hold,
               onHoldStart: _beginHold,
               onHoldEnd: _endHold,
+              onActivate: _confirmAndFire,
             ),
     );
   }
