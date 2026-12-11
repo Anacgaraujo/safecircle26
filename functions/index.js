@@ -26,6 +26,10 @@ exports.pushPlaceEvent = push.pushPlaceEvent;
 
 exports.syncPlaceViewers = require('./places').syncPlaceViewers;
 
+const lookups = require('./lookups');
+exports.syncLookups = lookups.syncLookups;
+exports.stripPublicHashes = lookups.stripPublicHashes;
+
 // Non-secret settings live in functions/.env.
 const APP_INVITE_URL = defineString('APP_INVITE_URL', { default: '' });
 const DAILY_TEXTS_PER_USER = defineInt('DAILY_TEXTS_PER_USER', { default: 20 });

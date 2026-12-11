@@ -33,15 +33,16 @@ class AlertRepository extends FirestoreRepository {
     for (final d in circles.docs) {
       watchers.addAll(((d.data()['memberIds'] ?? []) as List).cast<String>());
     }
-    for (final c in await contacts.getContacts()) {
-      if (nationalDigits(c.digits, country: c.countryCode).length < 7) continue;
-      final q = await db
-          .collection('users')
-          .where('phoneHash', isEqualTo: lookupHash(phoneE164(c.countryCode, c.digits)))
-          .limit(1)
-          .get();
-      if (q.docs.isNotEmpty) watchers.add(q.docs.first.id);
-    }
+    // Which contacts have an account. The server adds them too, so a
+    // lookup that fails never holds the alert back.
+    final found = await Future.wait([
+      for (final c in await contacts.getContacts())
+        if (nationalDigits(c.digits, country: c.countryCode).length >= 7)
+          lookupUid(db, lookupHash(phoneE164(c.countryCode, c.digits)))
+              .timeout(const Duration(seconds: 3), onTimeout: () => null)
+              .catchError((_) => null),
+    ]);
+    watchers.addAll(found.whereType<String>());
     watchers.remove(uid);
 
     await db.collection('alerts').add({

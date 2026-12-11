@@ -18,12 +18,12 @@ void main() {
   AlertRepository alerts() => AlertRepository(db, contacts: contacts(), currentUid: () => me);
   JourneyRepository journeys() => JourneyRepository(db, alerts: alerts(), currentUid: () => me);
 
-  Future<void> registerUser(String uid, String name, {String email = '', String phone = ''}) =>
-      db.collection('users').doc(uid).set({
-        'name': name,
-        if (email.isNotEmpty) 'emailHash': emailHash(email),
-        if (phone.isNotEmpty) 'phoneHash': phoneHash(phone),
-      });
+  // As the server's syncLookups does: hashes live in lookups/{hash}.
+  Future<void> registerUser(String uid, String name, {String email = '', String phone = ''}) async {
+    await db.collection('users').doc(uid).set({'name': name});
+    if (email.isNotEmpty) await db.collection('lookups').doc(emailHash(email)).set({'uid': uid});
+    if (phone.isNotEmpty) await db.collection('lookups').doc(phoneHash(phone)).set({'uid': uid});
+  }
 
   setUp(() {
     db = FakeFirebaseFirestore();

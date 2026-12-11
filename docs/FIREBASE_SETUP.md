@@ -102,8 +102,10 @@ project.
 
 | Collection | Contents | Who can read |
 |---|---|---|
-| `users/{uid}` | name, email/phone lookup hashes, settings | signed-in users |
+| `users/{uid}` | name, photo | signed-in users, one account at a time by uid (no listing) |
 | `users/{uid}/private/profile` | email, phone | the owner |
+| `users/{uid}/private/settings` | notification and map settings | the owner |
+| `lookups/{hash}` | `{ uid }` for an email or phone hash, written only by the `syncLookups` function | signed-in users, one exact hash at a time (no listing) |
 | `users/{uid}/private/secrets` | safety and panic PIN hashes | the owner |
 | `users/{uid}/contacts/{id}` | emergency contacts | the owner |
 | `circles/{id}` | name, owner, members | owner, members, invitees |
@@ -114,3 +116,28 @@ project.
 | `places/{id}` | geofences | the circle |
 | `trips/{id}` | detected trips | the member and their circles |
 | `activity/{id}` | arrivals, departures, low battery | the circle |
+
+### Finding people by email or phone
+
+Inviting someone by email, and finding which emergency contacts use the app,
+look up `lookups/{sha256("sc:" + email or E.164 phone)}`. Only the
+`syncLookups` function writes these, when an account's private profile
+changes, using the sign-in email from Firebase Auth. A hash already held by
+another account is never taken over. Nobody can list `users` or `lookups`, so
+the hashes can't be collected and reversed into phone numbers.
+
+Rolling this out (audit finding H2), in this order:
+
+1. Deploy the functions (`syncLookups`, `stripPublicHashes`, and the updated
+   alert functions): `firebase deploy --only functions`.
+2. Backfill existing accounts once, as a project owner:
+   `cd functions && GCLOUD_PROJECT=<project-id> node scripts/backfill_lookups.js`.
+   It writes their lookups and removes the hashes and settings from the
+   public docs.
+3. Release the app build with this change.
+4. Deploy the rules (`firebase deploy --only firestore:rules`) only once
+   most people have updated. Older builds look contacts up with a query on
+   `users`, which the new rules refuse; on those builds that query fails and
+   **the SOS is not saved**. Until the rules go out, those queries simply find
+   nothing (the hashes are gone), and the server adds contacts who use the
+   app to each alert itself.

@@ -28,8 +28,9 @@ async function clear() {
 }
 
 async function user(uid, phone) {
-  await db.doc(`users/${uid}`).set({ name: uid, phoneHash: lookupHash(phone) });
+  await db.doc(`users/${uid}`).set({ name: uid });
   await db.doc(`users/${uid}/private/profile`).set({ phone });
+  await db.doc(`lookups/${lookupHash(phone)}`).set({ uid });
 }
 
 before(() => {

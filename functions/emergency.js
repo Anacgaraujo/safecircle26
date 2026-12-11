@@ -9,7 +9,7 @@ const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 const { getAuth } = require('firebase-admin/auth');
 
 const { TWILIO_SECRETS, sendSms, reserveTexts, reservePerNumber } = require('./sms');
-const { lookupHash, trustedWatchers } = require('./connections');
+const { contactUids, trustedWatchers } = require('./connections');
 const { toE164, hasSmsConsent } = require('./invite_texts');
 const {
   alertMessage,
@@ -227,12 +227,7 @@ async function watchersOf(db, uid, journeyWatchers) {
   ]);
   const ids = new Set(journeyWatchers || []);
   for (const c of circles.docs) for (const id of c.data().memberIds || []) ids.add(id);
-  for (const c of contacts.docs) {
-    const phone = toE164(c.data().digits, c.data().countryCode);
-    if (!phone) continue;
-    const q = await db.collection('users').where('phoneHash', '==', lookupHash(phone)).limit(1).get();
-    if (!q.empty) ids.add(q.docs[0].id);
-  }
+  for (const id of await contactUids(db, uid, contacts.docs)) ids.add(id);
   ids.delete(uid);
   return [...ids];
 }

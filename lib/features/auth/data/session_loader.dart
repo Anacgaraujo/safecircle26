@@ -79,11 +79,15 @@ class SessionLoader {
     final name = (doc?['name'] ?? email.split('@').first) as String;
 
     final needsHeal = doc == null ||
-        doc['emailHash'] == null ||
+        doc['emailHash'] != null ||
+        doc['phoneHash'] != null ||
         doc['email'] != null ||
         doc['phone'] != null ||
         doc['phoneDigits'] != null ||
-        doc['lookupV'] != kLookupVersion;
+        doc['lookupV'] != kLookupVersion ||
+        // The email changed: rewriting the profile has the server move the
+        // email lookup to the new address.
+        (priv != null && priv['email'] != email);
     if (email.isNotEmpty && needsHeal) {
       unawaited(() async {
         try {
