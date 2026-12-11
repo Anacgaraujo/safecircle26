@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:safecircle/core/location/location_service.dart';
 import 'package:safecircle/core/theme/sc_theme.dart';
 import 'package:safecircle/core/utils/actions.dart';
+import 'package:safecircle/core/utils/emergency_number.dart';
 import 'package:safecircle/core/widgets/feather_icons.dart';
 import 'package:safecircle/core/widgets/sc_widgets.dart';
 import 'package:safecircle/features/circles/domain/circle.dart';
@@ -209,11 +210,11 @@ class AlertSentView extends ConsumerWidget {
               ),
               const SizedBox(height: 10),
               ScButton(
-                label: context.l10n.alsoCall(kEmergencyNumber),
+                label: context.l10n.alsoCall(emergencyNumber()),
                 variant: ScButtonVariant.ink,
                 leftIcon: FeatherIcons.phoneCall,
                 height: 54,
-                onPressed: () => callPhone(context, kEmergencyNumber),
+                onPressed: () => callPhone(context, emergencyNumber()),
               ),
               const SizedBox(height: 4),
               TextButton.icon(

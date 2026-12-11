@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:safecircle/core/theme/sc_theme.dart';
 import 'package:safecircle/core/utils/actions.dart';
+import 'package:safecircle/core/utils/emergency_number.dart';
 import 'package:safecircle/core/utils/clock.dart';
 import 'package:safecircle/core/widgets/async_view.dart';
 import 'package:safecircle/core/widgets/feather_icons.dart';
@@ -193,7 +194,7 @@ class _FriendDetailBody extends StatelessWidget {
                           Expanded(
                             child: Text(
                               panicMode
-                                  ? context.l10n.usedPanicPin(first, kEmergencyNumber)
+                                  ? context.l10n.usedPanicPin(first, emergencyNumber())
                                   : missed != null
                                       ? context.l10n.missedCheckInAt(missed.timeText, first)
                                       : context.l10n.aCheckInWasMissed(first),

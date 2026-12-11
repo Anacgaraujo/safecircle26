@@ -5,8 +5,6 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:safecircle/core/widgets/sc_widgets.dart';
 import 'package:safecircle/l10n/l10n.dart';
 
-const kEmergencyNumber = '911';
-
 Future<void> _launch(BuildContext context, Uri uri, String failMsg) async {
   try {
     final ok = await launchUrl(uri,
