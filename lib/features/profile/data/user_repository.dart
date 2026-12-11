@@ -65,6 +65,14 @@ class UserRepository extends FirestoreRepository {
     if (phone != null) {
       await _profile.set({'phone': phone}, SetOptions(merge: true));
     }
+    // My circles show my number to their members; take it off when I
+    // remove it. (A new number reaches them through the circle sync.)
+    if (phone != null && phone.isEmpty) {
+      final owned = await db.collection('circles').where('ownerId', isEqualTo: uid).get();
+      for (final d in owned.docs) {
+        await d.reference.update({'ownerPhone': FieldValue.delete()});
+      }
+    }
   }
 
   Future<void> savePins({String? safety, String? panic}) async {
@@ -115,34 +123,5 @@ class UserRepository extends FirestoreRepository {
       'overdueAlerts': (raw['overdueAlerts'] ?? true) as bool,
       'mapHome': (raw['mapHome'] ?? true) as bool,
     };
-  }
-
-  Future<void> deleteMyData() async {
-    Future<void> wipe(Query<Map<String, dynamic>> q) async {
-      for (final d in (await q.get()).docs) {
-        await d.reference.delete();
-      }
-    }
-
-    await wipe(_user(uid).collection('contacts'));
-    await _secrets.delete();
-    await _user(uid).collection('private').doc('push').delete();
-    await _user(uid).collection('private').doc('sharing').delete();
-    await _settings.delete();
-    await _profile.delete();
-    final joined = await db.collection('circles').where('memberIds', arrayContains: uid).get();
-    for (final d in joined.docs) {
-      final data = d.data();
-      if (data['ownerId'] == uid) continue;
-      await d.reference.update(circles.leavingUpdate(data));
-    }
-    await wipe(db.collection('circles').where('ownerId', isEqualTo: uid));
-    await wipe(db.collection('journeys').where('ownerId', isEqualTo: uid));
-    await wipe(db.collection('alerts').where('fromUid', isEqualTo: uid));
-    await wipe(db.collection('invites').where('fromUid', isEqualTo: uid));
-    await wipe(db.collection('trips').where('userId', isEqualTo: uid));
-    await wipe(db.collection('activity').where('userId', isEqualTo: uid));
-    await db.collection('status').doc(uid).delete();
-    await _user(uid).delete();
   }
 }

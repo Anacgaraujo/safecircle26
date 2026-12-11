@@ -1,4 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:safecircle/features/auth/data/auth_repository.dart';
 import 'package:safecircle/l10n/l10n.dart';
 
 String describeAuthError(Object e) {
@@ -23,5 +24,6 @@ String describeAuthError(Object e) {
     }
     return e.message ?? appL10n.authGenericError;
   }
+  if (e is AccountDeletionException) return appL10n.couldNotDeleteAccount;
   return appL10n.somethingWentWrong;
 }

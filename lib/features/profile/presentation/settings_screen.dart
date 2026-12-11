@@ -175,9 +175,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         body: context.l10n.deleteAccountBody,
                         cta: context.l10n.deleteAccount,
                         done: context.l10n.accountDeleted,
-                        action: () async {
+                        progress: context.l10n.deletingAccount,
+                        withPassword: (password) async {
                           final nav = Navigator.of(context);
-                          await ref.read(profileServiceProvider).deleteAccount();
+                          await ref.read(profileServiceProvider).deleteAccount(password: password);
                           nav.popUntil((r) => r.isFirst);
                         },
                       ),
@@ -352,7 +353,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     required String cta,
     required String done,
     Future<void> Function()? action,
+    // Asks for the password and passes it on (deleting the account).
+    Future<void> Function(String password)? withPassword,
+    String? progress,
   }) {
+    final password = TextEditingController();
     showDialog<void>(
       context: context,
       barrierColor: const Color(0x730C0710),
@@ -376,6 +381,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               Text(body,
                   textAlign: TextAlign.center,
                   style: ScText.sans(size: 13.5, weight: FontWeight.w500, color: ScColors.textSecondary, height: 19)),
+              if (withPassword != null) ...[
+                const SizedBox(height: 14),
+                TextField(
+                  key: const ValueKey('confirmPassword'),
+                  controller: password,
+                  obscureText: true,
+                  autofocus: true,
+                  autofillHints: const [AutofillHints.password],
+                  decoration: InputDecoration(
+                    labelText: context.l10n.password,
+                    helperText: context.l10n.deleteAccountPasswordHint,
+                    helperMaxLines: 2,
+                  ),
+                ),
+              ],
               const SizedBox(height: 18),
               SizedBox(
                 width: double.infinity,
@@ -386,9 +406,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
                   ),
                   onPressed: () async {
+                    final typed = password.text;
                     Navigator.of(dialogContext).pop();
+                    if (progress != null) showScToast(context, progress);
                     try {
-                      await action?.call();
+                      if (withPassword != null) {
+                        await withPassword(typed);
+                      } else {
+                        await action?.call();
+                      }
                       if (context.mounted) showScToast(context, done);
                     } catch (e) {
                       if (context.mounted) {
@@ -407,6 +433,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
         ),
       ),
-    );
+    ).whenComplete(() => WidgetsBinding.instance.addPostFrameCallback((_) => password.dispose()));
   }
 }

@@ -8,6 +8,7 @@ void main() {
     expect(alert, isA<AlertTarget>());
     expect((alert as AlertTarget).alertId, 'a1');
     expect(PushTarget.fromData({'kind': 'invite'}), isA<InviteTarget>());
+    expect(PushTarget.fromData({'kind': 'friendJourney', 'journeyId': 'j1'}), isA<FriendJourneyTarget>());
     expect(PushTarget.fromData({'kind': 'alert'}), isNull);
     expect(PushTarget.fromData({}), isNull);
   });
