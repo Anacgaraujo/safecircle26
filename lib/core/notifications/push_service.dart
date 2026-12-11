@@ -14,6 +14,7 @@ sealed class PushTarget {
           AlertTarget(data['alertId'].toString()),
         'invite' => const InviteTarget(),
         'journey' => const JourneyTarget(),
+        'friendJourney' => const FriendJourneyTarget(),
         _ => null,
       };
 
@@ -41,11 +42,17 @@ class JourneyTarget extends PushTarget {
   const JourneyTarget();
 }
 
+/// Someone in a circle started a journey: shown on Home.
+class FriendJourneyTarget extends PushTarget {
+  const FriendJourneyTarget();
+}
+
 /// Registers this phone for push notifications (Firebase Cloud Messaging).
 ///
 /// The device token is kept in `users/{uid}/private/push` (`tokens`), which
 /// only the user and the servers can read. The servers push SOS, panic,
-/// missed check-in and all-clear alerts and circle invitations, so they reach
+/// missed check-in and all-clear alerts, journey starts and circle
+/// invitations, so they reach
 /// people even when the app is closed. While the app is open its own
 /// listeners already show those notifications, so pushes are not shown twice.
 class PushService {

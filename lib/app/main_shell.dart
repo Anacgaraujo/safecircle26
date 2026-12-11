@@ -106,6 +106,9 @@ class _MainShellState extends ConsumerState<MainShell> with WidgetsBindingObserv
     switch (target) {
       case InviteTarget():
         _select(ScTab.circles);
+      case FriendJourneyTarget():
+        Navigator.of(context).popUntil((r) => r.isFirst);
+        _select(ScTab.home);
       case JourneyTarget():
         // The journey screen picks up the active journey and its check-in.
         final nav = Navigator.of(context)..popUntil((r) => r.isFirst);
