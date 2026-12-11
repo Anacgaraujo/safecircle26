@@ -59,9 +59,14 @@ function dayKey(date) {
   return date.toISOString().slice(0, 10);
 }
 
-/// How many of `wanted` texts fit under both daily limits.
-function allowedCount({ wanted, userCount, totalCount, perUser, total }) {
-  return Math.max(0, Math.min(wanted, perUser - userCount, total - totalCount));
+/// How many of `wanted` texts fit under both daily limits. The first
+/// `reserve` texts of a user's day are allowed even once the project-wide
+/// total is used up, so other people's traffic can never block them; the
+/// per-user limit still applies.
+function allowedCount({ wanted, userCount, totalCount, perUser, total, reserve = 0 }) {
+  const shared = Math.min(wanted, perUser - userCount, total - totalCount);
+  const reserved = Math.min(wanted, Math.min(reserve, perUser) - userCount);
+  return Math.max(0, shared, reserved);
 }
 
 /// Seconds left before a number may be texted again (0 = go ahead).

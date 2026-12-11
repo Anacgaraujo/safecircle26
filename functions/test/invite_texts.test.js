@@ -54,6 +54,20 @@ test('daily limits', () => {
   assert.equal(allowedCount({ wanted: 3, userCount: 25, totalCount: 0, perUser: 20, total: 200 }), 0);
 });
 
+test('a per-user reserve survives a used-up total, but not the per-user limit', () => {
+  const base = { perUser: 60, total: 1000, totalCount: 1000 };
+  // Total used up by others: the first 15 of my day still go out.
+  assert.equal(allowedCount({ ...base, wanted: 15, userCount: 0, reserve: 15 }), 15);
+  assert.equal(allowedCount({ ...base, wanted: 15, userCount: 10, reserve: 15 }), 5);
+  assert.equal(allowedCount({ ...base, wanted: 15, userCount: 15, reserve: 15 }), 0);
+  // No reserve (new account): blocked as before.
+  assert.equal(allowedCount({ ...base, wanted: 15, userCount: 0 }), 0);
+  // The reserve never goes past the per-user limit.
+  assert.equal(allowedCount({ ...base, perUser: 5, wanted: 15, userCount: 0, reserve: 15 }), 5);
+  // With room in the total, the reserve changes nothing.
+  assert.equal(allowedCount({ ...base, totalCount: 0, wanted: 15, userCount: 50, reserve: 15 }), 10);
+});
+
 test('resend cooldown', () => {
   const now = Date.parse('2026-11-16T12:00:00Z');
   assert.equal(resendWaitSeconds({ lastSentMs: 0, nowMs: now, cooldownMinutes: 5 }), 0);

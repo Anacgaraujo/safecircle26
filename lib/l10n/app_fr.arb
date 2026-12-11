@@ -609,5 +609,13 @@
   "addressNotFound": "Adresse introuvable",
   "placeAlertsGoTo": "CERCLE QUI REÇOIT LES ALERTES",
   "alwaysLocationTitle": "Activez la localisation « Toujours »",
-  "alwaysLocationBody": "Les alertes de lieux n'atteignent votre cercle quand SafeCircle est fermé que si la localisation est sur Toujours. Touchez pour ouvrir Réglages, puis Position → Toujours."
+  "alwaysLocationBody": "Les alertes de lieux n'atteignent votre cercle quand SafeCircle est fermé que si la localisation est sur Toujours. Touchez pour ouvrir Réglages, puis Position → Toujours.",
+  "circleSharingTitle": "Partager ma position",
+  "circleSharingOnSub": "Les membres de ce cercle voient où vous êtes.",
+  "circleSharingOffSub": "En pause pour ce cercle. Une personne qui fait aussi partie d'un cercle avec lequel vous partagez vous voit toujours. Les alertes SOS parviennent toujours à tout le monde.",
+  "pauseCircleSharingQuestion": "Arrêter de partager avec {circle} ?",
+  "pauseCircleSharingBody": "Les membres de ce cercle ne verront plus votre position, vos trajets ni les alertes de lieux. Vos autres cercles vous voient toujours, et le SOS parvient toujours à tout le monde.",
+  "circleSharingPaused": "Partage en pause pour {circle}.",
+  "circleSharingResumed": "Partage activé pour {circle}.",
+  "couldNotChangeSharing": "Impossible de modifier le partage. Vérifiez votre connexion et réessayez."
 }

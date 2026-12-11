@@ -21,6 +21,7 @@ const push = require('./push');
 exports.pushAlert = push.pushAlert;
 exports.pushAllClear = push.pushAllClear;
 exports.pushInvite = push.pushInvite;
+exports.pushJourneyStart = push.pushJourneyStart;
 exports.pushPlaceEvent = push.pushPlaceEvent;
 
 exports.syncPlaceViewers = require('./places').syncPlaceViewers;

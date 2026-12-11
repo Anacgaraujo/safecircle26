@@ -13,6 +13,10 @@ final circleRepositoryProvider = Provider<CircleRepository>(
 final myCirclesProvider = StreamProvider.autoDispose<List<Circle>>(
     (ref) => ref.watch(circleRepositoryProvider).myCirclesStream());
 
+/// The circles I stopped sharing my location with (see [sharingViewers]).
+final pausedCirclesProvider = StreamProvider.autoDispose<Set<String>>(
+    (ref) => ref.watch(circleRepositoryProvider).pausedCirclesStream());
+
 final pendingInvitesProvider = StreamProvider.autoDispose<List<CircleInvite>>(
     (ref) => ref.watch(circleRepositoryProvider).pendingInvitesStream());
 
@@ -29,15 +33,36 @@ class CircleRepository extends FirestoreRepository {
       .snapshots()
       .map((s) => s.docs.map((d) => Circle.fromMap(d.data(), id: d.id)).toList());
 
+  /// Who sees my location now: the people in the circles I share with.
   Future<List<String>> circlePeers() async {
     final circles = await db.collection('circles').where('memberIds', arrayContains: uid).get();
-    final ids = <String>{};
-    for (final d in circles.docs) {
-      ids.addAll(((d.data()['memberIds'] ?? const []) as List).cast<String>());
-    }
-    ids.add(uid);
-    return ids.toList();
+    final paused = await pausedCircles();
+    return sharingViewers(
+        circles.docs.map((d) => Circle.fromMap(d.data(), id: d.id)), paused, uid);
   }
+
+  /// My per-circle sharing choices. Kept in my private profile, so nobody
+  /// else learns which circles I paused.
+  DocumentReference<Map<String, dynamic>> get _sharing =>
+      db.collection('users').doc(uid).collection('private').doc('sharing');
+
+  static Set<String> _pausedIn(Map<String, dynamic>? data) =>
+      ((data?['pausedCircles'] ?? const []) as List).cast<String>().toSet();
+
+  Stream<Set<String>> pausedCirclesStream() =>
+      _sharing.snapshots().map((d) => _pausedIn(d.data()));
+
+  /// The circles I paused. Throws when they can't be read (offline with
+  /// nothing cached): callers must then share with no one new rather than
+  /// with every circle.
+  Future<Set<String>> pausedCircles() async =>
+      _pausedIn((await readWithCacheFallback(_sharing)).data());
+
+  /// Starts or stops sharing my location with one circle. The other
+  /// circles are not affected.
+  Future<void> setCircleSharing(String circleId, {required bool on}) => _sharing.set({
+        'pausedCircles': on ? FieldValue.arrayRemove([circleId]) : FieldValue.arrayUnion([circleId]),
+      }, SetOptions(merge: true));
 
   Future<String> createCircle(Circle c) async {
     c.ownerId = uid;
@@ -84,6 +109,8 @@ class CircleRepository extends FirestoreRepository {
     final data = (await ref.get()).data();
     if (data == null || data['ownerId'] == uid) return;
     await ref.update(leavingUpdate(data));
+    // Rejoining later starts with sharing on, like any new circle.
+    await setCircleSharing(id, on: true);
   }
 
   Map<String, dynamic> leavingUpdate(Map<String, dynamic> circle) {

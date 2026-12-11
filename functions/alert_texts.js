@@ -131,7 +131,43 @@ function overdueCheckIn(journey, nowMs, { graceMs, maxAgeMs }) {
   return next;
 }
 
+/**
+ * The accounts whose profile phone an alert from `uid` may text: the alert's
+ * watchers and the owners of the sender's circles, but only those the
+ * sender is really connected to (`trusted`, see connections.js). The app
+ * writes `watcherIds`, so anything outside `trusted` is ignored.
+ */
+function profilesToText({ uid, watcherIds = [], ownerIds = [], trusted }) {
+  const ids = new Set([...watcherIds, ...ownerIds]);
+  ids.delete(uid);
+  return [...ids].filter((id) => trusted.has(id));
+}
+
+/**
+ * The numbers that may still get an emergency text today, given how many
+ * each already got (`counts`, by E.164 number). Stops one person being
+ * flooded by many senders, or by one sender raising alert after alert.
+ */
+function underNumberCap(phones, counts, perNumber) {
+  return phones.filter((p) => (counts[p] || 0) < perNumber);
+}
+
+/** Budget warning levels (percent of the daily total) crossed by a reservation. */
+function budgetCrossings(before, after, total, levels = [50, 90, 100]) {
+  if (!(total > 0)) return [];
+  return levels.filter((l) => before * 100 < l * total && after * 100 >= l * total);
+}
+
+/** The sender's number as E.164, or '' when it isn't a valid phone number. */
+function callBackNumber(raw) {
+  return toE164(raw) || '';
+}
+
 module.exports = {
+  profilesToText,
+  underNumberCap,
+  budgetCrossings,
+  callBackNumber,
   smsSafe,
   locationLine,
   alertMessage,

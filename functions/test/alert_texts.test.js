@@ -7,6 +7,10 @@ const {
   contactAddedMessage,
   collectPhones,
   overdueCheckIn,
+  profilesToText,
+  underNumberCap,
+  budgetCrossings,
+  callBackNumber,
 } = require('../alert_texts');
 
 const base = {
@@ -91,4 +95,39 @@ test('finds the missed check-in the server should alert on', () => {
   assert.equal(overdueCheckIn(journey([{ ...late, atMillis: now - 7 * 60 * min }]), now, opts), null);
   const confirmedFirst = { label: 'Leave', atMillis: now - 60 * min, confirmed: true };
   assert.equal(overdueCheckIn(journey([confirmedFirst, late]), now, opts), late);
+});
+
+test('only accounts the sender is connected to get a text from their profile', () => {
+  const trusted = new Set(['mom', 'dad', 'owner']);
+  assert.deepEqual(
+    profilesToText({ uid: 'me', watcherIds: ['mom', 'stranger', 'me'], ownerIds: ['owner'], trusted }),
+    ['mom', 'owner'],
+  );
+  assert.deepEqual(profilesToText({ uid: 'me', watcherIds: ['stranger'], trusted: new Set() }), []);
+});
+
+test('one number gets at most a few emergency texts a day', () => {
+  assert.deepEqual(
+    underNumberCap(['+14155550001', '+14155550002', '+14155550003'], { '+14155550001': 10, '+14155550002': 9 }, 10),
+    ['+14155550002', '+14155550003'],
+  );
+});
+
+test('budget warnings fire once as each level is crossed', () => {
+  assert.deepEqual(budgetCrossings(0, 400, 1000), []);
+  assert.deepEqual(budgetCrossings(490, 505, 1000), [50]);
+  assert.deepEqual(budgetCrossings(400, 1000, 1000), [50, 90, 100]);
+  assert.deepEqual(budgetCrossings(1000, 1015, 1000), []);
+  assert.deepEqual(budgetCrossings(0, 5, 0), []);
+});
+
+test('the call-back number must be a real phone number', () => {
+  assert.equal(callBackNumber('+1 415 555 2671'), '+14155552671');
+  assert.equal(callBackNumber('visit evil.example now'), '');
+  assert.equal(callBackNumber(''), '');
+  assert.equal(
+    alertMessage({ ...base, type: 'sos', fromPhone: callBackNumber('free prize at evil.example') }),
+    'SafeCircle EMERGENCY: Ana Friedland pressed SOS at 11:05 AM and needs help. ' +
+      'Location: Stockton St - Union Square https://maps.google.com/?q=37.78799,-122.40744',
+  );
 });

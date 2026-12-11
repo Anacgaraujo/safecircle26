@@ -1,5 +1,5 @@
 // Push notifications (Firebase Cloud Messaging) for SOS, panic, missed
-// check-ins, all-clears and circle invitations, so they reach people even
+// check-ins, all-clears, journey starts and circle invitations, so they reach people even
 // when the app is closed. Device tokens live in users/{uid}/private/push
 // (`tokens`), saved by lib/core/notifications/push_service.dart.
 const { onDocumentCreated, onDocumentUpdated } = require('firebase-functions/v2/firestore');
@@ -7,9 +7,8 @@ const logger = require('firebase-functions/logger');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 const { getMessaging } = require('firebase-admin/messaging');
 
-const { alertPush, allClearPush, invitePush, placePush, DEAD_TOKEN_ERRORS } = require('./push_messages');
-const { lookupHash } = require('./emergency');
-const { toE164 } = require('./invite_texts');
+const { alertPush, allClearPush, invitePush, placePush, journeyStartPush, journeyAudience, DEAD_TOKEN_ERRORS } = require('./push_messages');
+const { trustedWatchers } = require('./connections');
 const { refreshPlaceViewers, sameIds } = require('./places');
 
 const options = { maxInstances: 10 };
@@ -55,31 +54,6 @@ async function pushTo(db, uids, { title, body }, data, context) {
   }
   logger.info('Pushed', { ...context, phones: owners.length, sent });
   return sent;
-}
-
-/**
- * The people `uid` may alert: everyone in a circle with them (members and
- * owners) and their emergency contacts who have an account. Alerts are
- * written by the app, so their `watcherIds` are only trusted within this set.
- */
-async function trustedWatchers(db, uid) {
-  const [memberOf, owned, contacts] = await Promise.all([
-    db.collection('circles').where('memberIds', 'array-contains', uid).get(),
-    db.collection('circles').where('ownerId', '==', uid).get(),
-    db.collection(`users/${uid}/contacts`).get(),
-  ]);
-  const ids = new Set();
-  for (const c of [...memberOf.docs, ...owned.docs]) {
-    for (const id of c.data().memberIds || []) ids.add(id);
-    if (c.data().ownerId) ids.add(c.data().ownerId);
-  }
-  const phones = contacts.docs.map((c) => toE164(c.data().digits, c.data().countryCode)).filter(Boolean);
-  const found = await Promise.all(
-    phones.map((p) => db.collection('users').where('phoneHash', '==', lookupHash(p)).limit(1).get()),
-  );
-  for (const q of found) if (!q.empty) ids.add(q.docs[0].id);
-  ids.delete(uid);
-  return ids;
 }
 
 /** The alert's watchers that `fromUid` is really connected to. */
@@ -166,6 +140,23 @@ exports.pushPlaceEvent = onDocumentCreated({ document: 'activity/{eventId}', ...
   }
   const viewers = audience.filter((id) => mates.has(id));
   await pushTo(db, viewers, message, { kind: 'place' }, { eventId, type: activity.type });
+});
+
+/** Someone started a journey: tell the circle they shared it with. */
+exports.pushJourneyStart = onDocumentCreated({ document: 'journeys/{journeyId}', ...options }, async (event) => {
+  const journey = event.data && event.data.data();
+  const message = journeyStartPush(journey);
+  if (!message || !journey.ownerId || !journey.circleId) return;
+  const db = getFirestore();
+  const circle = await db.doc(`circles/${journey.circleId}`).get();
+  const watchers = journeyAudience(journey, circle.exists ? circle.data() : null);
+  if (!watchers.length) {
+    logger.info('Journey start: nobody to push', { journeyId: event.params.journeyId });
+    return;
+  }
+  const { journeyId } = event.params;
+  if (!(await claim(db, `journey_${journeyId}`))) return;
+  await pushTo(db, watchers, message, { kind: 'friendJourney', journeyId }, { journeyId });
 });
 
 /** A SafeCircle user was invited to a circle. */

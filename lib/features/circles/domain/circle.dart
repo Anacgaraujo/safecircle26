@@ -56,6 +56,19 @@ class Person {
       );
 }
 
+/// Who sees my live location, trips and battery: everyone in the circles I
+/// share with, and me. Circles in [paused] are left out, but someone who is
+/// also in another circle I share with still sees me: sharing is with
+/// people, so being in one shared circle is enough.
+List<String> sharingViewers(Iterable<Circle> circles, Set<String> paused, String me) {
+  final ids = <String>{me};
+  for (final c in circles) {
+    if (c.id != null && paused.contains(c.id)) continue;
+    ids.addAll(c.memberIds);
+  }
+  return ids.toList()..sort();
+}
+
 class Circle {
   Circle({this.id, required this.name, List<Person>? members, this.ownerId, this.ownerName, List<String>? memberIds})
       : members = members ?? [],

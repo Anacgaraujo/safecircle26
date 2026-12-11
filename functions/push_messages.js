@@ -78,10 +78,35 @@ function placePush(event) {
   };
 }
 
+/** Sent to the circle when someone starts a journey with it. */
+function journeyStartPush(journey) {
+  if (!journey || journey.status !== 'active') return null;
+  const note = smsSafe(journey.note);
+  const what = note ? ` ("${note.length > 60 ? `${note.slice(0, 57)}...` : note}")` : '';
+  const circle = smsSafe(journey.circleName);
+  const withCircle = circle ? ` with "${circle}"` : '';
+  return {
+    title: 'SafeCircle',
+    body: `${name(journey.ownerName)} started a journey${what}${withCircle}. Tap to follow along.`,
+  };
+}
+
+/**
+ * The people pushed when `journey` starts: its watchers who are in the
+ * journey's circle now, if the traveler is in that circle too. The phone
+ * writes `watcherIds`, so anyone else listed there is ignored.
+ */
+function journeyAudience(journey, circle) {
+  if (!journey || !circle) return [];
+  const inCircle = new Set([...(circle.memberIds || []), circle.ownerId].filter(Boolean));
+  if (!inCircle.has(journey.ownerId)) return [];
+  return [...new Set(journey.watcherIds || [])].filter((id) => id !== journey.ownerId && inCircle.has(id));
+}
+
 /** Error codes meaning the token is gone for good and should be forgotten. */
 const DEAD_TOKEN_ERRORS = new Set([
   'messaging/registration-token-not-registered',
   'messaging/invalid-registration-token',
 ]);
 
-module.exports = { alertPush, allClearPush, invitePush, placePush, PUSHED_ALERTS, ALL_CLEAR_PUSHES, DEAD_TOKEN_ERRORS };
+module.exports = { alertPush, allClearPush, invitePush, placePush, journeyStartPush, journeyAudience, PUSHED_ALERTS, ALL_CLEAR_PUSHES, DEAD_TOKEN_ERRORS };

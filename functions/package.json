@@ -9,11 +9,17 @@
   "scripts": {
     "test": "node --test test/",
     "deploy": "firebase deploy --only functions",
-    "logs": "firebase functions:log"
+    "logs": "firebase functions:log",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-safecircle-rules 'node --test rules_test/'",
+    "test:emulator": "firebase emulators:exec --only firestore --project demo-safecircle-rules 'node --test rules_test/ emulator_test/'"
   },
   "dependencies": {
     "firebase-admin": "^14.5.1",
     "firebase-functions": "^7.4.0",
     "libphonenumber-js": "^1.13.16"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^4.0.1",
+    "firebase": "^11.10.0"
   }
 }

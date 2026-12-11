@@ -2267,4 +2267,38 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get alwaysLocationBody =>
       'ऐप बंद होने पर जगहों के अलर्ट आपके सर्कल तक तभी पहुंचते हैं जब लोकेशन “हमेशा” पर हो। सेटिंग्स खोलने के लिए टैप करें, फिर लोकेशन → हमेशा।';
+
+  @override
+  String get circleSharingTitle => 'मेरी लोकेशन शेयर करें';
+
+  @override
+  String get circleSharingOnSub =>
+      'इस सर्कल के लोग देख सकते हैं कि आप कहाँ हैं।';
+
+  @override
+  String get circleSharingOffSub =>
+      'इस सर्कल के लिए रुका हुआ है। जो व्यक्ति किसी ऐसे सर्कल में भी है जिसके साथ आप शेयर करते हैं, वह आपको अब भी देख सकता है। SOS अलर्ट सभी तक पहुँचते रहेंगे।';
+
+  @override
+  String pauseCircleSharingQuestion(String circle) {
+    return '$circle के साथ शेयर करना बंद करें?';
+  }
+
+  @override
+  String get pauseCircleSharingBody =>
+      'इस सर्कल के लोग आपकी लोकेशन, यात्राएँ और जगहों के अलर्ट नहीं देखेंगे। आपके दूसरे सर्कल आपको देखते रहेंगे, और SOS सभी तक पहुँचेगा।';
+
+  @override
+  String circleSharingPaused(String circle) {
+    return '$circle के लिए शेयरिंग रोकी गई।';
+  }
+
+  @override
+  String circleSharingResumed(String circle) {
+    return '$circle के लिए शेयरिंग चालू है।';
+  }
+
+  @override
+  String get couldNotChangeSharing =>
+      'शेयरिंग नहीं बदल सकी। अपना कनेक्शन जाँचें और फिर से कोशिश करें।';
 }
