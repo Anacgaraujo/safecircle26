@@ -116,33 +116,4 @@ class UserRepository extends FirestoreRepository {
       'mapHome': (raw['mapHome'] ?? true) as bool,
     };
   }
-
-  Future<void> deleteMyData() async {
-    Future<void> wipe(Query<Map<String, dynamic>> q) async {
-      for (final d in (await q.get()).docs) {
-        await d.reference.delete();
-      }
-    }
-
-    await wipe(_user(uid).collection('contacts'));
-    await _secrets.delete();
-    await _user(uid).collection('private').doc('push').delete();
-    await _user(uid).collection('private').doc('sharing').delete();
-    await _settings.delete();
-    await _profile.delete();
-    final joined = await db.collection('circles').where('memberIds', arrayContains: uid).get();
-    for (final d in joined.docs) {
-      final data = d.data();
-      if (data['ownerId'] == uid) continue;
-      await d.reference.update(circles.leavingUpdate(data));
-    }
-    await wipe(db.collection('circles').where('ownerId', isEqualTo: uid));
-    await wipe(db.collection('journeys').where('ownerId', isEqualTo: uid));
-    await wipe(db.collection('alerts').where('fromUid', isEqualTo: uid));
-    await wipe(db.collection('invites').where('fromUid', isEqualTo: uid));
-    await wipe(db.collection('trips').where('userId', isEqualTo: uid));
-    await wipe(db.collection('activity').where('userId', isEqualTo: uid));
-    await db.collection('status').doc(uid).delete();
-    await _user(uid).delete();
-  }
 }

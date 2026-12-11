@@ -1,3 +1,4 @@
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -23,12 +24,25 @@ final authStateProvider = StreamProvider<User?>(
   retry: (_, __) => null,
 );
 
+/// The account could not be (fully) deleted on the server. Still signed in,
+/// so the person can try again, which finishes the job.
+class AccountDeletionException implements Exception {
+  const AccountDeletionException();
+}
+
 class AuthRepository {
-  AuthRepository(this._auth, {Future<void> Function()? beforeSignOut})
-      : _beforeSignOut = beforeSignOut;
+  AuthRepository(this._auth,
+      {Future<void> Function()? beforeSignOut, Future<void> Function()? deleteOnServer})
+      : _beforeSignOut = beforeSignOut,
+        _deleteOnServer = deleteOnServer ?? _callDeleteAccount;
 
   final FirebaseAuth _auth;
   final Future<void> Function()? _beforeSignOut;
+  final Future<void> Function() _deleteOnServer;
+
+  static Future<void> _callDeleteAccount() => FirebaseFunctions.instance
+      .httpsCallable('deleteAccount', options: HttpsCallableOptions(timeout: const Duration(minutes: 5)))
+      .call<void>();
 
   User? get currentUser => _auth.currentUser;
   Stream<User?> get authStateChanges => _auth.authStateChanges();
@@ -75,7 +89,27 @@ class AuthRepository {
     await _auth.signOut();
   }
 
-  Future<void> deleteAccount() async => _auth.currentUser?.delete();
+  /// Deletes the account and everything stored for it (the deleteAccount
+  /// function), then signs out. Checks [password] first: the server only
+  /// deletes for a sign-in made in the last few minutes. Throws, and stays
+  /// signed in, unless everything was deleted.
+  Future<void> deleteAccount({required String email, required String password}) async {
+    final user = await _reauthenticate(email, password);
+    await user.getIdToken(true);
+    // Stop tracking and pushes first, so nothing is written back afterwards.
+    try {
+      await _beforeSignOut?.call();
+    } catch (_) {}
+    try {
+      await _deleteOnServer();
+    } on FirebaseFunctionsException catch (e) {
+      if (e.code == 'failed-precondition') {
+        throw FirebaseAuthException(code: 'requires-recent-login');
+      }
+      throw const AccountDeletionException();
+    }
+    await _auth.signOut();
+  }
 
   Future<User> _reauthenticate(String email, String password) async {
     final user = _auth.currentUser;

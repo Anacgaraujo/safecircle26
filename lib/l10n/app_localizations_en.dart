@@ -2288,4 +2288,14 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get couldNotChangeSharing =>
       'Couldn\'t change sharing. Check your connection and try again.';
+
+  @override
+  String get deleteAccountPasswordHint => 'Enter your password to confirm.';
+
+  @override
+  String get deletingAccount => 'Deleting your account…';
+
+  @override
+  String get couldNotDeleteAccount =>
+      'Couldn\'t finish deleting your account. You\'re still signed in: check your connection and try again.';
 }

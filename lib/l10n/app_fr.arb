@@ -617,5 +617,8 @@
   "pauseCircleSharingBody": "Les membres de ce cercle ne verront plus votre position, vos trajets ni les alertes de lieux. Vos autres cercles vous voient toujours, et le SOS parvient toujours à tout le monde.",
   "circleSharingPaused": "Partage en pause pour {circle}.",
   "circleSharingResumed": "Partage activé pour {circle}.",
-  "couldNotChangeSharing": "Impossible de modifier le partage. Vérifiez votre connexion et réessayez."
+  "couldNotChangeSharing": "Impossible de modifier le partage. Vérifiez votre connexion et réessayez.",
+  "deleteAccountPasswordHint": "Saisissez votre mot de passe pour confirmer.",
+  "deletingAccount": "Suppression de votre compte…",
+  "couldNotDeleteAccount": "La suppression de votre compte n'a pas pu aboutir. Vous êtes toujours connecté : vérifiez votre connexion et réessayez."
 }

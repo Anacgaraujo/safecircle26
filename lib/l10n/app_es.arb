@@ -617,5 +617,8 @@
   "pauseCircleSharingBody": "Las personas de este círculo no verán tu ubicación, tus trayectos ni los avisos de lugares. Tus otros círculos te siguen viendo y el SOS sigue llegando a todos.",
   "circleSharingPaused": "Ubicación en pausa para {circle}.",
   "circleSharingResumed": "Ubicación activada para {circle}.",
-  "couldNotChangeSharing": "No se pudo cambiar. Revisa tu conexión e inténtalo de nuevo."
+  "couldNotChangeSharing": "No se pudo cambiar. Revisa tu conexión e inténtalo de nuevo.",
+  "deleteAccountPasswordHint": "Escribe tu contraseña para confirmar.",
+  "deletingAccount": "Eliminando tu cuenta…",
+  "couldNotDeleteAccount": "No se pudo terminar de eliminar tu cuenta. Sigues con la sesión iniciada: revisa tu conexión e inténtalo de nuevo."
 }

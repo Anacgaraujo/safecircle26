@@ -7,6 +7,7 @@ import 'package:safecircle/core/firebase/firebase_bootstrap.dart';
 import 'package:safecircle/core/data/repositories.dart';
 import 'package:safecircle/core/data/lookup_hash.dart';
 import 'package:safecircle/core/location/location_service.dart';
+import 'package:safecircle/features/auth/data/auth_repository.dart';
 import 'package:safecircle/features/trips/domain/trip_rules.dart' show weekStart;
 import 'package:safecircle/features/circles/domain/circle.dart';
 import 'package:safecircle/features/journeys/domain/journey.dart';
@@ -466,8 +467,18 @@ class _E2EAppState extends State<_E2EApp> {
           ),
           viewerIds: me,
         );
-        await _repo.users.deleteMyData();
+        // The deleteAccount function (needs the Functions emulator).
+        await AuthRepository(FirebaseAuth.instance).deleteAccount(email: _emailC, password: _password);
+        var signInRefused = false;
+        try {
+          await FirebaseAuth.instance.signInWithEmailAndPassword(email: _emailC, password: _password);
+        } on FirebaseAuthException {
+          signInRefused = true;
+        }
+        expectTrue(signInRefused, 'the sign-in is deleted too');
+        await signInAs(_emailA, name: 'Ana Owner');
         final fs = FirebaseFirestore.instance;
+        expectFalse((await fs.doc('users/$uidC').get()).exists, 'account doc deleted');
         expectFalse((await fs.collection('status').doc(uidC).get()).exists, 'status deleted');
         expect((await fs.collection('trips').where('userId', isEqualTo: uidC).get()).docs.length, 0,
             'trips deleted');
