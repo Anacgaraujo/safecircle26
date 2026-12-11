@@ -141,3 +141,25 @@ Rolling this out (audit finding H2), in this order:
    **the SOS is not saved**. Until the rules go out, those queries simply find
    nothing (the hashes are gone), and the server adds contacts who use the
    app to each alert itself.
+
+### Deleting an account
+
+Settings → Delete account asks for the password, signs in again, and calls
+the `deleteAccount` function. The function refuses unless the sign-in is less
+than five minutes old. It then deletes everything stored for the account with
+admin rights:
+- the account doc and all its private data;
+- circles the person owns, with their places;
+- the person's journeys, alerts, invites, trips, activity, places, position,
+  lookups, SMS records and SMS counters;
+- their RevenueCat customer.
+
+It also takes the person out of other people's circles. The sign-in is
+deleted last. The app reports success only when all of that has finished.
+If anything fails, the person stays signed in and can try again, which
+finishes the job.
+
+Before deploying it, set the RevenueCat secret API key (Project settings →
+API keys in RevenueCat). Enter `none` if you don't use RevenueCat:
+
+    firebase functions:secrets:set REVENUECAT_SECRET_KEY

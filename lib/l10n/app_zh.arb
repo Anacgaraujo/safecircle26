@@ -617,5 +617,8 @@
   "pauseCircleSharingBody": "此圈子的成员将看不到你的位置、行程和地点提醒。你的其他圈子仍能看到你，SOS 仍会发送给所有人。",
   "circleSharingPaused": "已暂停与{circle}共享。",
   "circleSharingResumed": "已开启与{circle}共享。",
-  "couldNotChangeSharing": "无法更改共享设置。请检查网络后重试。"
+  "couldNotChangeSharing": "无法更改共享设置。请检查网络后重试。",
+  "deleteAccountPasswordHint": "请输入密码以确认。",
+  "deletingAccount": "正在删除你的账号…",
+  "couldNotDeleteAccount": "未能完成账号删除。你仍处于登录状态，请检查网络连接后重试。"
 }

@@ -2313,4 +2313,15 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get couldNotChangeSharing =>
       'No se pudo cambiar. Revisa tu conexión e inténtalo de nuevo.';
+
+  @override
+  String get deleteAccountPasswordHint =>
+      'Escribe tu contraseña para confirmar.';
+
+  @override
+  String get deletingAccount => 'Eliminando tu cuenta…';
+
+  @override
+  String get couldNotDeleteAccount =>
+      'No se pudo terminar de eliminar tu cuenta. Sigues con la sesión iniciada: revisa tu conexión e inténtalo de nuevo.';
 }

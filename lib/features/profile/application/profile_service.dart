@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:safecircle/core/notifications/notification_service.dart';
@@ -86,11 +87,9 @@ class ProfileService {
     return users.saveSetting(key, value);
   }
 
-  Future<void> deleteAccount() async {
-    await users.deleteMyData();
-    try {
-      await auth.deleteAccount();
-    } catch (_) {}
-    await auth.logout();
+  /// Throws unless the account and its data are really gone.
+  Future<void> deleteAccount({required String password}) async {
+    if (password.isEmpty) throw FirebaseAuthException(code: 'wrong-password');
+    await auth.deleteAccount(email: session.userEmail, password: password);
   }
 }
