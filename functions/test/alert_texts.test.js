@@ -131,3 +131,10 @@ test('the call-back number must be a real phone number', () => {
       'Location: Stockton St - Union Square https://maps.google.com/?q=37.78799,-122.40744',
   );
 });
+
+test('an SOS without a position or an address is waited on briefly', () => {
+  const { _needsLocation: needsLocation } = require('../emergency');
+  assert.equal(needsLocation({ lat: 1, lng: 2, location: 'Union Square' }), false);
+  assert.equal(needsLocation({ lat: 1, lng: 2, location: '' }), true);
+  assert.equal(needsLocation({ location: 'Somewhere' }), true);
+});

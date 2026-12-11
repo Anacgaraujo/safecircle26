@@ -620,5 +620,7 @@
   "couldNotChangeSharing": "Impossible de modifier le partage. Vérifiez votre connexion et réessayez.",
   "deleteAccountPasswordHint": "Saisissez votre mot de passe pour confirmer.",
   "deletingAccount": "Suppression de votre compte…",
-  "couldNotDeleteAccount": "La suppression de votre compte n'a pas pu aboutir. Vous êtes toujours connecté : vérifiez votre connexion et réessayez."
+  "couldNotDeleteAccount": "La suppression de votre compte n'a pas pu aboutir. Vous êtes toujours connecté : vérifiez votre connexion et réessayez.",
+  "sendingAlert": "Envoi de l'alerte…",
+  "alertNotDeliveredYet": "Pas encore envoyée : pas de connexion. Elle partira dès que vous serez de nouveau en ligne. Envoyez un SMS à vos contacts d'urgence maintenant."
 }

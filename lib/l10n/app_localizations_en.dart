@@ -2298,4 +2298,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get couldNotDeleteAccount =>
       'Couldn\'t finish deleting your account. You\'re still signed in: check your connection and try again.';
+
+  @override
+  String get sendingAlert => 'Sending alert…';
+
+  @override
+  String get alertNotDeliveredYet =>
+      'Not sent yet: no connection. It will go out as soon as you\'re back online. Text your emergency contacts now.';
 }

@@ -620,5 +620,7 @@
   "couldNotChangeSharing": "无法更改共享设置。请检查网络后重试。",
   "deleteAccountPasswordHint": "请输入密码以确认。",
   "deletingAccount": "正在删除你的账号…",
-  "couldNotDeleteAccount": "未能完成账号删除。你仍处于登录状态，请检查网络连接后重试。"
+  "couldNotDeleteAccount": "未能完成账号删除。你仍处于登录状态，请检查网络连接后重试。",
+  "sendingAlert": "正在发送警报…",
+  "alertNotDeliveredYet": "尚未发送：没有网络连接。恢复联网后会立即发出。现在就给你的紧急联系人发短信。"
 }

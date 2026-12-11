@@ -620,5 +620,7 @@
   "couldNotChangeSharing": "Não foi possível alterar o compartilhamento. Verifique sua conexão e tente de novo.",
   "deleteAccountPasswordHint": "Digite sua senha para confirmar.",
   "deletingAccount": "Excluindo sua conta…",
-  "couldNotDeleteAccount": "Não foi possível terminar de excluir sua conta. Você continua conectado: verifique sua conexão e tente de novo."
+  "couldNotDeleteAccount": "Não foi possível terminar de excluir sua conta. Você continua conectado: verifique sua conexão e tente de novo.",
+  "sendingAlert": "Enviando alerta…",
+  "alertNotDeliveredYet": "Ainda não enviado: sem conexão. Ele sai assim que você voltar a ficar online. Mande uma mensagem aos seus contatos de emergência agora."
 }

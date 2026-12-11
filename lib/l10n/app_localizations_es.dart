@@ -2324,4 +2324,11 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get couldNotDeleteAccount =>
       'No se pudo terminar de eliminar tu cuenta. Sigues con la sesión iniciada: revisa tu conexión e inténtalo de nuevo.';
+
+  @override
+  String get sendingAlert => 'Enviando alerta…';
+
+  @override
+  String get alertNotDeliveredYet =>
+      'Aún no se envió: no hay conexión. Saldrá en cuanto vuelvas a estar en línea. Escribe ahora a tus contactos de emergencia.';
 }

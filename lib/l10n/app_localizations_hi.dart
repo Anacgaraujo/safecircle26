@@ -2312,4 +2312,11 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get couldNotDeleteAccount =>
       'आपका खाता पूरी तरह हटाया नहीं जा सका। आप अभी भी साइन इन हैं: अपना कनेक्शन जांचें और फिर कोशिश करें।';
+
+  @override
+  String get sendingAlert => 'अलर्ट भेजा जा रहा है…';
+
+  @override
+  String get alertNotDeliveredYet =>
+      'अभी तक नहीं भेजा गया: कोई कनेक्शन नहीं है। ऑनलाइन होते ही यह चला जाएगा। अभी अपने आपातकालीन संपर्कों को मैसेज करें।';
 }

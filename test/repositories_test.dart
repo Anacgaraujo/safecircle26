@@ -74,19 +74,22 @@ void main() {
       await contacts().addContact(Person(name: 'Carlos Lima', countryCode: 'US', digits: '7185550142'));
       await contacts().addContact(Person(name: 'Neighbor', countryCode: 'US', digits: '2125550000'));
 
-      final reached = await alerts().fireAlert(type: 'panic');
+      await alerts().fireAlert(type: 'panic');
 
-      expect(reached, 2);
       final alert = (await db.collection('alerts').get()).docs.single.data();
       expect(alert['type'], 'panic');
-      expect((alert['watcherIds'] as List).toSet(), {'bia', 'carlos'},
-          reason: 'never the sender; contacts without an account are not app watchers');
+      // H4: no lookups hold the alert back; the server's pushAlert adds the
+      // contacts who use the app (carlos).
+      expect((alert['watcherIds'] as List).toSet(), {'bia'}, reason: 'never the sender');
     });
 
-    test('a contact in another country with the same digits is not matched', () async {
+    test('H4: the alert is written without waiting for lookups', () async {
       await registerUser('stranger', 'Stranger', phone: '+55 71 98354-4219');
       await contacts().addContact(Person(name: 'Friend', countryCode: 'US', digits: '7198354421'));
-      expect(await alerts().fireAlert(type: 'sos'), 0);
+      final sent = await alerts().startAlert(type: 'sos');
+      await sent.delivered;
+      final alert = (await db.collection('alerts').doc(sent.id).get()).data()!;
+      expect(alert['watcherIds'], isEmpty);
     });
 
     test('the sender can clear SOS but never their own panic alert', () async {

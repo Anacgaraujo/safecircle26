@@ -14,7 +14,7 @@ const { initializeApp } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
 
 initializeApp({ projectId: process.env.GCLOUD_PROJECT });
-const { _alertRecipients: alertRecipients } = require('../emergency');
+const { _alertRecipients: alertRecipients, _withLocation: withLocation } = require('../emergency');
 const { lookupHash } = require('../connections');
 
 const db = getFirestore();
@@ -78,4 +78,22 @@ test('never texts the sender or contacts who did not agree to texts', async () =
   const phones = await alertRecipients(db, 'me', ['me']);
   assert.ok(!phones.includes('+14155550100'));
   assert.ok(!phones.includes('+14155550104'));
+});
+
+test('H4: the SOS text waits briefly for the position the app adds after', async () => {
+  const ref = db.doc('alerts/a1');
+  await ref.set({ type: 'sos', fromUid: 'me', location: '' });
+  setTimeout(() => ref.update({ lat: 37.78, lng: -122.4, location: 'Union Square' }), 150);
+  const got = await withLocation(ref, (await ref.get()).data(), { waitMs: 2000, stepMs: 100 });
+  assert.equal(got.location, 'Union Square');
+  assert.equal(got.lat, 37.78);
+});
+
+test('H4: without a position the text still goes, after a short wait', async () => {
+  const ref = db.doc('alerts/a2');
+  await ref.set({ type: 'sos', fromUid: 'me', location: '' });
+  const started = Date.now();
+  const got = await withLocation(ref, (await ref.get()).data(), { waitMs: 300, stepMs: 100 });
+  assert.equal(got.lat, undefined);
+  assert.ok(Date.now() - started < 2000);
 });

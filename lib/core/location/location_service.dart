@@ -31,6 +31,22 @@ class LocationService {
     return p == LocationPermission.always || p == LocationPermission.whileInUse;
   }
 
+  /// The phone's last known position from the last 10 minutes, without
+  /// waiting for GPS or looking up the address. Null if there is none.
+  Future<ScLocation?> getLastKnown() async {
+    if (kIsWeb) return null;
+    try {
+      if (!await hasPermission()) return null;
+      final last = await Geolocator.getLastKnownPosition();
+      if (last == null || DateTime.now().difference(last.timestamp) > const Duration(minutes: 10)) {
+        return null;
+      }
+      return ScLocation(lat: last.latitude, lng: last.longitude, label: '');
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<ScLocation?> getCurrent() async {
     try {
       if (!await ensurePermission()) return null;

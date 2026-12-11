@@ -14,6 +14,12 @@ traveler's phone is dead, off or out of signal.
 | A journey check-in is missed (5 min grace) | Same people | `checkOverdueJourneys` raises the alert, `textAlert` texts it |
 | An SOS or missed check-in is resolved | The people who got the alert | `textAllClear` |
 
+The app writes an SOS the moment it is pressed, with the phone's last known
+position (or none), and adds a fresh position and address a few seconds
+later. `textAlert` waits up to 12 seconds for that before texting, and texts
+without it if it doesn't come. The server, not the app, works out everyone
+the sender is connected to, and adds them to the alert.
+
 Examples:
 
 > SafeCircle EMERGENCY: Ana Friedland pressed SOS at 11:05 AM and needs help.

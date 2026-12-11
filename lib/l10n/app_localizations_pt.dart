@@ -2325,4 +2325,11 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get couldNotDeleteAccount =>
       'Não foi possível terminar de excluir sua conta. Você continua conectado: verifique sua conexão e tente de novo.';
+
+  @override
+  String get sendingAlert => 'Enviando alerta…';
+
+  @override
+  String get alertNotDeliveredYet =>
+      'Ainda não enviado: sem conexão. Ele sai assim que você voltar a ficar online. Mande uma mensagem aos seus contatos de emergência agora.';
 }

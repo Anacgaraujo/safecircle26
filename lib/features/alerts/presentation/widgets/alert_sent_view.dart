@@ -12,8 +12,17 @@ import 'package:safecircle/l10n/l10n.dart';
 
 class AlertSentView extends ConsumerWidget {
   const AlertSentView(
-      {super.key, required this.sentAt, required this.onCancel, this.location, this.reached = 0});
+      {super.key,
+      required this.sentAt,
+      required this.onCancel,
+      this.location,
+      this.reached = 0,
+      this.sending = false,
+      this.stalled = false});
   final String sentAt;
+  // Not yet confirmed by the server / still not after a few seconds.
+  final bool sending;
+  final bool stalled;
   final VoidCallback onCancel;
   final ScLocation? location;
 
@@ -52,12 +61,19 @@ class AlertSentView extends ConsumerWidget {
                             spreadRadius: -6),
                       ],
                     ),
-                    child: const Icon(FeatherIcons.check, size: 34, color: ScColors.green500),
+                    child: sending
+                        ? const Padding(
+                            padding: EdgeInsets.all(22),
+                            child: CircularProgressIndicator(strokeWidth: 3, color: ScColors.green500),
+                          )
+                        : const Icon(FeatherIcons.check, size: 34, color: ScColors.green500),
                   ),
                 ),
               ),
               const SizedBox(height: 16),
-              Center(child: Text(context.l10n.alertSent, style: ScText.title())),
+              Center(
+                  child: Text(sending ? context.l10n.sendingAlert : context.l10n.alertSent,
+                      style: ScText.title())),
               const SizedBox(height: 8),
               Center(
                 child: Row(
@@ -69,6 +85,29 @@ class AlertSentView extends ConsumerWidget {
                   ],
                 ),
               ),
+              if (stalled) ...[
+                const SizedBox(height: 18),
+                Container(
+                  key: const ValueKey('alertNotDelivered'),
+                  padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
+                  decoration: BoxDecoration(
+                    color: ScColors.red50,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: ScColors.red100),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(FeatherIcons.wifiOff, size: 18, color: ScColors.red500),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(context.l10n.alertNotDeliveredYet,
+                            style: ScText.sans(size: 13.5, weight: FontWeight.w600, color: ScColors.red500, height: 19)),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               const SizedBox(height: 22),
               ScCard(
                 padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
@@ -88,7 +127,12 @@ class AlertSentView extends ConsumerWidget {
                           Text(location == null ? context.l10n.locationUnavailable : context.l10n.locationShared,
                               style: ScText.sans(size: 14.5, weight: FontWeight.w700, color: ScColors.textHeading)),
                           const SizedBox(height: 2),
-                          Text(location?.label ?? context.l10n.enableLocationToShare,
+                          Text(
+                              location == null
+                                  ? context.l10n.enableLocationToShare
+                                  : (location!.label.isEmpty
+                                      ? '${location!.lat.toStringAsFixed(5)}, ${location!.lng.toStringAsFixed(5)}'
+                                      : location!.label),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: ScText.mono(size: 12, color: ScColors.textMuted)),
@@ -142,7 +186,8 @@ class AlertSentView extends ConsumerWidget {
             children: [
               ScButton(
                 label: context.l10n.textMyLocation,
-                variant: ScButtonVariant.secondary,
+                // Offline: texting from the phone is the way to reach people.
+                variant: stalled ? ScButtonVariant.primary : ScButtonVariant.secondary,
                 leftIcon: FeatherIcons.messageCircle,
                 height: 54,
                 onPressed: () => messageGroup(
