@@ -10,6 +10,7 @@ by Cloud Functions in `functions/push.js`, through Firebase Cloud Messaging
 | The **panic PIN** is entered | Same people; says not to call back | `pushAlert` | The alert |
 | A journey check-in is missed | Same people | `pushAlert` | The alert |
 | An SOS or missed check-in is resolved | Same people | `pushAllClear` | The alert |
+| Someone starts a **journey** | The circle they picked for it | `pushJourneyStart` | Home |
 | Someone with an account is invited to a circle | That person | `pushInvite` | Circles tab |
 
 ## How it works
@@ -22,7 +23,9 @@ by Cloud Functions in `functions/push.js`, through Firebase Cloud Messaging
   is off; Android doesn't show FCM notifications in the foreground).
 - **Recipients are checked on the server**: an alert's `watcherIds` only
   count if they share a circle with the sender or are their emergency contact
-  with an account. Invitation pushes need the sender to own the circle and
+  with an account. A journey start only reaches the journey's `watcherIds`
+  who are in its circle now, and only if the traveler is in it too. Journey
+  starts are push only, not texted. Invitation pushes need the sender to own the circle and
   the person to be in its `invitedUids`.
 - Each push is sent once (`pushes/{key}`, server-only), and tokens of
   uninstalled apps are removed when FCM reports them dead.

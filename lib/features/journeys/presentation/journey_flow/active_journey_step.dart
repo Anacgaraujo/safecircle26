@@ -14,20 +14,31 @@ class ActiveJourneyStep extends StatelessWidget {
   const ActiveJourneyStep({
     super.key,
     required this.circle,
+    required this.others,
     required this.checkIns,
     required this.location,
     required this.now,
     required this.onConfirm,
     required this.onFinish,
+    required this.onBack,
+    required this.onSos,
   });
 
   final Circle circle;
+
+  /// The other people in [circle], with their numbers: who Messages texts.
+  final List<Person> others;
   final List<CheckIn> checkIns;
   final ScLocation? location;
   final DateTime now;
 
   final ValueChanged<int> onConfirm;
   final VoidCallback onFinish;
+
+  /// Leaves the screen; the journey keeps running and the Journey button
+  /// (or the card on Home) brings the user back to it.
+  final VoidCallback onBack;
+  final VoidCallback onSos;
 
   @override
   Widget build(BuildContext context) {
@@ -71,36 +82,58 @@ class ActiveJourneyStep extends StatelessWidget {
                   ),
                 ),
                 SafeArea(
-                  child: Align(
-                    alignment: Alignment.topCenter,
-                    child: Container(
-                      margin: const EdgeInsets.only(top: 16),
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: .9),
-                        borderRadius: BorderRadius.circular(999),
-                        boxShadow: [
-                          BoxShadow(
-                              color: Colors.black.withValues(alpha: .08),
-                              offset: const Offset(0, 2),
-                              blurRadius: 6)
-                        ],
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                              width: 7,
-                              height: 7,
-                              decoration: BoxDecoration(color: statusColor, shape: BoxShape.circle)),
-                          const SizedBox(width: 6),
-                          Text(statusText,
-                              style: ScText.sans(
-                                  size: 12,
-                                  weight: FontWeight.w700,
-                                  color: due ? statusColor : ScColors.textSecondary)),
-                        ],
-                      ),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Semantics(
+                          button: true,
+                          label: context.l10n.back,
+                          child: ScCircleIconButton(icon: FeatherIcons.arrowLeft, onTap: onBack),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Align(
+                            alignment: Alignment.topCenter,
+                            child: Container(
+                              margin: const EdgeInsets.only(top: 6),
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: .9),
+                                borderRadius: BorderRadius.circular(999),
+                                boxShadow: [
+                                  BoxShadow(
+                                      color: Colors.black.withValues(alpha: .08),
+                                      offset: const Offset(0, 2),
+                                      blurRadius: 6)
+                                ],
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                      width: 7,
+                                      height: 7,
+                                      decoration: BoxDecoration(color: statusColor, shape: BoxShape.circle)),
+                                  const SizedBox(width: 6),
+                                  Flexible(
+                                    child: Text(statusText,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: ScText.sans(
+                                            size: 12,
+                                            weight: FontWeight.w700,
+                                            color: due ? statusColor : ScColors.textSecondary)),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        _SosChip(onTap: onSos),
+                      ],
                     ),
                   ),
                 ),
@@ -140,10 +173,10 @@ class ActiveJourneyStep extends StatelessWidget {
                               style: ScText.sans(size: 17, weight: FontWeight.w800, color: ScColors.textHeading))),
                       SizedBox(
                         height: 32,
-                        width: 32.0 + (circle.members.length.clamp(1, 3) - 1) * 22,
+                        width: 32.0 + (others.length.clamp(1, 3) - 1) * 22,
                         child: Stack(
                           children: [
-                            for (var i = 0; i < circle.members.length.clamp(0, 3); i++)
+                            for (var i = 0; i < others.length.clamp(0, 3); i++)
                               Positioned(
                                 left: i * 22,
                                 child: Container(
@@ -152,8 +185,8 @@ class ActiveJourneyStep extends StatelessWidget {
                                     border: Border.all(color: ScColors.canvas, width: 2),
                                   ),
                                   child: ScAvatar(
-                                      image: circle.members[i].image,
-                                      name: circle.members[i].name,
+                                      image: others[i].image,
+                                      name: others[i].name,
                                       size: 28),
                                 ),
                               ),
@@ -199,7 +232,7 @@ class ActiveJourneyStep extends StatelessWidget {
                     child: TextButton.icon(
                       onPressed: () => messageGroup(
                         context,
-                        circle.members.map((m) => m.digits.isEmpty ? null : m.fullPhone),
+                        others.map((m) => m.digits.isEmpty ? null : m.fullPhone),
                       ),
                       icon: const Icon(FeatherIcons.messageCircle, size: 18, color: ScColors.textSecondary),
                       label: Text(context.l10n.messages,
@@ -213,6 +246,40 @@ class ActiveJourneyStep extends StatelessWidget {
         ],
       );
     });
+  }
+}
+
+class _SosChip extends StatelessWidget {
+  const _SosChip({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: context.l10n.emergencySos,
+      child: ScPressable(
+        onTap: onTap,
+        pressedScale: .9,
+        child: Container(
+          height: 44,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          decoration: BoxDecoration(
+            color: ScColors.red500,
+            borderRadius: BorderRadius.circular(999),
+            boxShadow: ScShadows.card,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(FeatherIcons.alertTriangle, size: 18, color: Colors.white),
+              const SizedBox(width: 6),
+              Text('SOS', style: ScText.sans(size: 15, weight: FontWeight.w800, color: Colors.white)),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 

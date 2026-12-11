@@ -67,10 +67,25 @@ class CircleRepository extends FirestoreRepository {
   Future<String> createCircle(Circle c) async {
     c.ownerId = uid;
     c.ownerName = session.userName;
+    c.ownerPhone = session.userPhone;
     if (!c.memberIds.contains(uid)) c.memberIds.add(uid);
     final ref = await db.collection('circles').add(c.toMap());
     c.id = ref.id;
     return ref.id;
+  }
+
+  /// Puts my current phone on the circles I own, so their members can
+  /// text me. Runs when my circles load and when I change my number. An
+  /// empty phone is skipped (it may just not have loaded): removing my
+  /// number on the profile clears it from the circles instead.
+  Future<void> syncOwnerPhone(Iterable<Circle> circles) async {
+    final phone = session.userPhone;
+    if (phone.isEmpty) return;
+    for (final c in circles) {
+      if (c.id == null || c.ownerId != uid || c.ownerPhone == phone) continue;
+      await db.collection('circles').doc(c.id).update({'ownerPhone': phone});
+      c.ownerPhone = phone;
+    }
   }
 
   Future<void> updateCircle(Circle c) => db.collection('circles').doc(c.id).update({
