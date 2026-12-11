@@ -11,6 +11,7 @@ import 'package:safecircle/core/theme/sc_theme.dart';
 import 'package:safecircle/core/widgets/async_view.dart';
 import 'package:safecircle/core/widgets/sc_bottom_nav.dart';
 import 'package:safecircle/core/widgets/sc_widgets.dart';
+import 'package:safecircle/features/alerts/presentation/emergency_screen.dart';
 import 'package:safecircle/features/circles/data/circle_repository.dart';
 import 'package:safecircle/features/circles/domain/circle.dart';
 import 'package:safecircle/features/journeys/application/journey_service.dart';
@@ -245,6 +246,27 @@ class _JourneyFlowState extends ConsumerState<JourneyFlow> {
     Navigator.of(context).popUntil((route) => route.isFirst);
   }
 
+  /// SOS sits on top of the journey: hold-to-send as on the Emergency tab,
+  /// and Back returns to the running journey.
+  void _openSos() {
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => const Scaffold(
+        backgroundColor: ScColors.canvas,
+        body: SafeArea(
+          child: Column(
+            children: [
+              Padding(
+                padding: EdgeInsets.fromLTRB(16, 4, 16, 0),
+                child: ScBackButton(),
+              ),
+              Expanded(child: EmergencyScreen()),
+            ],
+          ),
+        ),
+      ),
+    ));
+  }
+
   @override
   Widget build(BuildContext context) {
     if (checkingResume) return const Scaffold(body: ScSpinner());
@@ -271,6 +293,8 @@ class _JourneyFlowState extends ConsumerState<JourneyFlow> {
           now: DateTime.now(),
           onConfirm: (i) => _openPin(checkIn: i),
           onFinish: () => _openPin(),
+          onBack: () => Navigator.of(context).maybePop(),
+          onSos: _openSos,
         ),
       _JStep.confirmPin => CheckInPinStep(
           finishing: finishing,

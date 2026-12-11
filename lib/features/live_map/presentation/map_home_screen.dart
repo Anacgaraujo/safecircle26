@@ -13,6 +13,8 @@ import 'package:safecircle/core/widgets/sc_tiles.dart';
 import 'package:safecircle/core/widgets/sc_widgets.dart';
 import 'package:safecircle/features/circles/data/circle_repository.dart';
 import 'package:safecircle/features/circles/domain/circle.dart';
+import 'package:safecircle/features/journeys/data/journey_repository.dart';
+import 'package:safecircle/features/journeys/presentation/widgets/friend_journey_cards.dart';
 import 'package:safecircle/features/live_map/application/live_sharing.dart';
 import 'package:safecircle/features/live_map/data/status_repository.dart';
 import 'package:safecircle/features/live_map/domain/map_rules.dart';
@@ -155,6 +157,7 @@ class _MapHomeScreenState extends ConsumerState<MapHomeScreen> with TickerProvid
     final places = (ref.watch(placesProvider).value ?? const <Place>[])
         .where((p) => p.enabled && (circle == null || p.circleId == circle.id))
         .toList();
+    final myJourney = ref.watch(myActiveJourneyProvider).value;
 
     return Stack(
       key: _stackKey,
@@ -167,6 +170,21 @@ class _MapHomeScreenState extends ConsumerState<MapHomeScreen> with TickerProvid
           onGoCircles: widget.onGoCircles,
           onToggleHome: widget.onToggleHome,
         ),
+        // While a journey runs, a card under the top bar takes the user
+        // back to it (Back on the journey screen leaves it running).
+        if (myJourney != null)
+          Positioned(
+            top: 66,
+            left: 16,
+            right: 16,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                boxShadow: ScShadows.card,
+              ),
+              child: MyJourneyCard(journey: myJourney, now: now),
+            ),
+          ),
         _buildSheet(members, circles, me, now),
         if (_menuOpen)
           CircleMenu(
